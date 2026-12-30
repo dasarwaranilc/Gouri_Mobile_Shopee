@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gouri Mobile Shopee | Stock</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="inventory">
+<section class="page active" id="page-inventory">
+          <div class="page-heading"><div><h1>Mobile stock</h1><div class="subtitle">Track every phone by model and IMEI. Model choices are stored in the PostgreSQL catalogue.</div></div><div class="toolbar"><span class="database-status" id="catalogueStatus">Inventory catalogue not loaded</span><button class="btn" onclick="openCatalogueModal()">＋ Add model</button><button class="btn subtle" onclick="loadMobileCatalogue()">↻ Reload model list</button><button class="btn primary" onclick="openStockModal()">＋ Add mobile</button></div></div>
+          <div class="panel">
+            <div class="panel-head inventory-layout"><h2 id="stockCountTitle">Inventory</h2><div class="toolbar"><input class="search" id="stockSearch" placeholder="Search model, brand or IMEI…" oninput="renderInventory()"><button class="btn" onclick="document.getElementById('csvInput').click()">⇧ Import CSV</button><button class="btn" onclick="downloadExcel()">⇩ Download Excel</button><input id="csvInput" type="file" accept=".csv,text/csv" hidden onchange="importStock(event)"></div></div>
+            <div id="inventoryTable" class="table-wrap"></div>
+          </div>
+        </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modalBox"><div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div><div class="modal-content" id="modalContent"></div><div class="modal-foot" id="modalFoot"></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

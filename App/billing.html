@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gouri Mobile Shopee | Billing</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="billing">
+<section class="page active" id="page-billing">
+          <div class="page-heading"><div><h1>Billing</h1><div class="subtitle">Create customer bills and share a copy by WhatsApp, email or print.</div></div><button class="btn primary" onclick="openBilling()">＋ Create bill</button></div>
+          <div class="panel"><div class="panel-head"><h2>All bills</h2><input class="search" id="billSearch" placeholder="Search bill or customer…" oninput="renderBills()"></div><div id="billsTable" class="table-wrap"></div></div>
+        </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modalBox"><div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div><div class="modal-content" id="modalContent"></div><div class="modal-foot" id="modalFoot"></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gouri Mobile Shopee | Reports</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="reports">
+<section class="page active" id="page-reports">
+          <div class="page-heading"><div><h1>Reports</h1><div class="subtitle">A clear view of your current mobile stock and sales.</div></div><div class="toolbar"><button class="btn" onclick="document.getElementById('legacyExcelInput').click()">⇧ Import legacy Excel backup</button><button class="btn primary" onclick="downloadReportsExcel()">⇩ Download All Reports (Excel)</button><button class="btn" onclick="downloadExcel()">⇩ Download Excel copy</button><input id="legacyExcelInput" type="file" accept=".xlsx" hidden onchange="importLegacyExcel(event)"></div></div>
+          <div class="report-cards" id="reportCards"></div>
+          <div class="panel" style="margin-bottom:17px"><div class="panel-head"><h2>Stock by model</h2><span class="badge purple" id="reportAsOf"></span></div><div id="modelReport" class="table-wrap"></div></div>
+          <div class="panel"><div class="panel-head"><h2>Recent sales</h2></div><div id="salesReport" class="table-wrap"></div></div>
+        </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modalBox"><div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div><div class="modal-content" id="modalContent"></div><div class="modal-foot" id="modalFoot"></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
