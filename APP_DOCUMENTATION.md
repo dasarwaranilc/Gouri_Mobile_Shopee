@@ -21,10 +21,10 @@ Update the shop identity constants in `App/app.js` if these business details cha
 
 ### Main business workflows
 
-1. **Maintain mobile stock:** Add phones with model, RAM/ROM, colour, IMEI or serial number, purchase cost, selling price, and date added. Search stock, import it from CSV, and export a database copy.
+1. **Maintain mobile stock:** Add phones with model, RAM/ROM, colour, the vendor/supplier they were obtained from, IMEI or serial number, purchase cost, selling price, and date added. Search stock, import it from CSV, and export a database copy.
 2. **Maintain accessories:** Create and edit products with category, SKU/barcode, cost and selling prices, GST rate, supplier, current quantity, and reorder threshold. Filter by category, find low-stock items, and track discontinued products.
 3. **Create customer bills:** Record customer and payment details, add phones and accessories, apply item-level and additional discounts, and include accessory GST. A completed sale removes billed phones from available stock and decreases accessory quantities.
-4. **Share bills:** View and print the bill, or open WhatsApp/email sharing using the customer's contact information.
+4. **Share bills:** View or print a bill, download it as a PDF, or share the PDF using the device's native share sheet (for example, WhatsApp or email). If file sharing is unavailable, download the PDF and attach it manually. Sending is initiated by the user; the app does not automatically send messages.
 5. **Track daily cash:** Set an opening balance and record money in or out, with payment mode, date, and particulars. Cash sales are included in the cash summary.
 6. **Review and export reports:** View stock and sales summaries, export a full Excel backup, export report workbooks, and import a legacy Excel backup into an empty database.
 
@@ -77,8 +77,8 @@ Except for the health check, API root, and login, shop routes require an `Author
 | `GET` | `/api/health` | Checks connectivity to PostgreSQL using `SELECT 1` |
 | `POST` | `/api/login` | Checks the configured shop password and returns a signed token |
 | `POST` | `/api/logout` | Authenticated logout acknowledgement; the browser removes its token |
-| `GET` | `/api/data` | Returns the complete shop state and its current revision |
-| `PUT` | `/api/data` | Saves a complete shop state if the supplied revision is current |
+| `GET` | `/api/data` | Returns shop state, the separate bill list, and its current revision |
+| `PUT` | `/api/data` | Saves shop state and bills atomically if the supplied revision is current |
 | `GET` | `/api/catalogue` | Returns all model entries from the dedicated database table |
 | `POST` | `/api/catalogue` | Adds one model configuration; duplicate configurations return `409` |
 | `PUT` | `/api/catalogue` | Replaces the catalogue, used by full legacy-backup import |
@@ -106,11 +106,11 @@ Shop data response:
   "data": {
     "stock": [],
     "accessories": [],
-    "bills": [],
     "cash": [],
     "catalogue": [],
     "openingBalance": 0
   },
+  "bills": [],
   "revision": 0
 }
 ```
@@ -122,16 +122,16 @@ Shop data update request:
   "data": {
     "stock": [],
     "accessories": [],
-    "bills": [],
     "cash": [],
     "catalogue": [],
     "openingBalance": 0
   },
+  "bills": [],
   "revision": 0
 }
 ```
 
-The server returns the incremented revision after a successful update. If another device has saved since the caller loaded the data, the API returns HTTP `409`; refresh the data before trying again. Invalid payloads return HTTP `400`, missing or expired authentication returns `401`, and database failures return `500`.
+Bills are sent and returned as a top-level `bills` array, separate from the rest of `data`. The server stores each bill as an individual row in the `bills` table while keeping the existing frontend bill shape. Bill changes and the shop-state revision update are committed in one database transaction. The server returns the incremented revision after a successful update. If another device has saved since the caller loaded the data, the API returns HTTP `409`; refresh the data before trying again. Invalid payloads return HTTP `400`, missing or expired authentication returns `401`, and database failures return `500`.
 
 Add-model requests use `{ "entry": { "brand": "...", "model": "...", "ram": "...", "rom": "..." } }`. Full catalogue replacement uses `{ "entries": [...] }`.
 
@@ -141,15 +141,16 @@ The API creates the PostgreSQL tables on first use:
 
 - `shop_state` stores one row (`id = 1`) containing:
 
-  - `data JSONB` — the complete application state other than the authoritative mobile catalogue
+  - `data JSONB` — mobile stock, accessories, cash entries, and opening balance
   - `revision INTEGER` — optimistic concurrency version
   - `updated_at TIMESTAMPTZ` — last successful full-state update time
 - `mobile_models` stores each model configuration with `brand`, `model`, `ram`, `rom`, `network`, and a creation timestamp. A case/whitespace-insensitive unique index prevents duplicate brand/model/RAM/ROM combinations.
-- `schema_migrations` records that the one-time catalogue bootstrap migration has run.
+- `bills` stores one bill per row, keyed by `bill_id`, with the complete bill in `bill_data JSONB` and a database creation timestamp.
+- `schema_migrations` records one-time bill and catalogue migrations.
 
-The state uses JSON arrays for phones, accessories, bills, and cash entries, plus a numeric opening balance. The catalogue is a separate relational table and is merged into `/api/data` responses. Individual phones, accessories, bills, and cash entries are not stored in separate relational tables in the current implementation.
+The `bills` table is separate from the `shop_state` JSON document. The mobile catalogue is also stored separately in `mobile_models` and merged into `/api/data` responses. Phones, accessories, and cash entries remain JSON arrays in `shop_state.data`.
 
-On the first backend initialization after this change, the migration seeds the configurations in `mobile-models.seed.json` and copies model entries from `shop_state.data.catalogue` and, when present, the legacy JSON `mobile_catalogue.entries` into the new relational `mobile_models` table. It preserves the old `mobile_catalogue` table and ignores duplicate configurations. If valid model entries exist, it records the migration in `schema_migrations` and will not repeat the bootstrap on later starts. The initial JSON seed was extracted from the provided `All_Mobile_List.xlsx`. The Add Model form inserts directly into `mobile_models`; catalogue refresh reads the table and no longer reads or syncs `Inventory/All_Mobile_List.xlsx`.
+On first backend initialization, a bills migration moves existing entries from `shop_state.data.bills` to the `bills` table and removes the old JSON key in the same transaction. The migration validates bill IDs, bumps the shop-state revision, and preserves the legacy state if it encounters missing or duplicate IDs. It records a migration marker so this move is not repeated. The model bootstrap separately seeds configurations from `mobile-models.seed.json` and copies entries from the old JSON catalogue sources. The initial JSON seed was extracted from the provided `All_Mobile_List.xlsx`. The Add Model form inserts directly into `mobile_models`; catalogue refresh reads the table and no longer reads or syncs `Inventory/All_Mobile_List.xlsx`.
 
 The `PUT /api/catalogue` route is retained for importing a full legacy workbook; ordinary Add Model operations use `POST /api/catalogue`.
 

@@ -9,7 +9,6 @@ const app = express();
 const INITIAL_DATA = {
     stock: [],
     accessories: [],
-    bills: [],
     cash: [],
     catalogue: [],
     openingBalance: 0
@@ -33,6 +32,13 @@ async function ensureStorage() {
                     data JSONB NOT NULL,
                     revision INTEGER NOT NULL DEFAULT 0,
                     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            `);
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS bills (
+                    bill_id TEXT PRIMARY KEY,
+                    bill_data JSONB NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )
             `);
             await pool.query(`
@@ -140,6 +146,62 @@ async function ensureStorage() {
                         );
                     }
                 }
+
+                const billsMigration = await client.query(
+                    `SELECT migration_key
+                     FROM schema_migrations
+                     WHERE migration_key = 'move-bills-to-bills-table-v1'`
+                );
+                if (!billsMigration.rowCount) {
+                    const legacyBills = await client.query(`
+                        SELECT
+                            COUNT(*) AS count,
+                            COUNT(*) FILTER (
+                                WHERE jsonb_typeof(item.value) <> 'object'
+                                   OR NULLIF(BTRIM(item.value->>'id'), '') IS NULL
+                            ) AS invalid_count,
+                            COUNT(*) - COUNT(DISTINCT item.value->>'id') AS duplicate_count
+                        FROM shop_state AS state
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof(state.data->'bills') = 'array'
+                                    THEN state.data->'bills'
+                                ELSE '[]'::jsonb
+                            END
+                        ) AS item(value)
+                        WHERE state.id = 1
+                    `);
+                    if (Number(legacyBills.rows[0].invalid_count) > 0 ||
+                        Number(legacyBills.rows[0].duplicate_count) > 0) {
+                        throw new Error("Cannot migrate bills because stored bills have missing or duplicate IDs.");
+                    }
+                    await client.query(`
+                        INSERT INTO bills (bill_id, bill_data)
+                        SELECT item.value->>'id', item.value
+                        FROM shop_state AS state
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof(state.data->'bills') = 'array'
+                                    THEN state.data->'bills'
+                                ELSE '[]'::jsonb
+                            END
+                        ) AS item(value)
+                        WHERE state.id = 1
+                        ON CONFLICT (bill_id) DO NOTHING
+                    `);
+                    await client.query(
+                        `UPDATE shop_state
+                         SET data = data - 'bills',
+                             revision = revision + 1,
+                             updated_at = NOW()
+                         WHERE id = 1 AND data ? 'bills'`
+                    );
+                    await client.query(
+                        `INSERT INTO schema_migrations (migration_key)
+                         VALUES ('move-bills-to-bills-table-v1')
+                         ON CONFLICT (migration_key) DO NOTHING`
+                    );
+                }
                 await client.query("COMMIT");
             } catch (error) {
                 await client.query("ROLLBACK");
@@ -202,11 +264,19 @@ function isShopData(data) {
         typeof data === "object" &&
         !Array.isArray(data) &&
         Array.isArray(data.stock) &&
-        Array.isArray(data.bills) &&
         Array.isArray(data.cash) &&
         (data.accessories === undefined || Array.isArray(data.accessories)) &&
+        (data.bills === undefined || Array.isArray(data.bills)) &&
         (data.catalogue === undefined || Array.isArray(data.catalogue)) &&
         (data.openingBalance === undefined || Number.isFinite(Number(data.openingBalance)));
+}
+
+function isBillList(bills) {
+    if (!Array.isArray(bills)) return false;
+    const ids = bills.map(bill =>
+        bill && typeof bill.id === "string" ? bill.id.trim() : ""
+    );
+    return ids.every(Boolean) && new Set(ids).size === ids.length;
 }
 
 app.get("/", (req, res) => {
@@ -236,13 +306,15 @@ app.post("/api/logout", requireLogin, (req, res) => {
 app.get("/api/data", requireLogin, async (req, res) => {
     try {
         await ensureStorage();
-        const [stateResult, catalogueResult] = await Promise.all([
+        const [stateResult, catalogueResult, billsResult] = await Promise.all([
             pool.query("SELECT data, revision FROM shop_state WHERE id = 1"),
-            pool.query("SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom")
+            pool.query("SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"),
+            pool.query("SELECT bill_data FROM bills ORDER BY created_at, bill_id")
         ]);
         const state = stateResult.rows[0];
         res.json({
             data: { ...state.data, catalogue: catalogueResult.rows },
+            bills: billsResult.rows.map(row => row.bill_data),
             revision: state.revision
         });
     } catch (error) {
@@ -252,29 +324,55 @@ app.get("/api/data", requireLogin, async (req, res) => {
 });
 
 app.put("/api/data", requireLogin, async (req, res) => {
-    const { data, revision } = req.body || {};
+    const requestBody = req.body || {};
+    const { data, revision } = requestBody;
+    const bills = Object.prototype.hasOwnProperty.call(requestBody, "bills")
+        ? requestBody.bills
+        : data?.bills;
     if (!isShopData(data)) return jsonError(res, 400, "The shop data format is invalid.");
+    if (!isBillList(bills)) return jsonError(res, 400, "Bills must have unique, non-empty IDs.");
     if (!Number.isSafeInteger(revision) || revision < 0) {
         return jsonError(res, 400, "A valid database revision is required.");
     }
 
     try {
         await ensureStorage();
-        const updated = await pool.query(
-            `UPDATE shop_state
-             SET data = $1::jsonb, revision = revision + 1, updated_at = NOW()
-             WHERE id = 1 AND revision = $2
-             RETURNING revision`,
-            [JSON.stringify(data), revision]
-        );
-        if (!updated.rowCount) {
-            const current = await pool.query("SELECT revision FROM shop_state WHERE id = 1");
-            return res.status(409).json({
-                error: "The shop data changed on another device. Refresh before saving again.",
-                revision: current.rows[0].revision
-            });
+        const shopData = { ...data };
+        delete shopData.bills;
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            const updated = await client.query(
+                `UPDATE shop_state
+                 SET data = $1::jsonb, revision = revision + 1, updated_at = NOW()
+                 WHERE id = 1 AND revision = $2
+                 RETURNING revision`,
+                [JSON.stringify(shopData), revision]
+            );
+            if (!updated.rowCount) {
+                const current = await client.query("SELECT revision FROM shop_state WHERE id = 1");
+                await client.query("ROLLBACK");
+                return res.status(409).json({
+                    error: "The shop data changed on another device. Refresh before saving again.",
+                    revision: current.rows[0].revision
+                });
+            }
+            await client.query("DELETE FROM bills");
+            if (bills.length) {
+                await client.query(`
+                    INSERT INTO bills (bill_id, bill_data)
+                    SELECT item.value->>'id', item.value
+                    FROM jsonb_array_elements($1::jsonb) AS item(value)
+                `, [JSON.stringify(bills)]);
+            }
+            await client.query("COMMIT");
+            res.json({ revision: updated.rows[0].revision });
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
         }
-        res.json({ revision: updated.rows[0].revision });
     } catch (error) {
         console.error("Could not save shop data:", error.message);
         jsonError(res, 500, "Could not save shop data.");

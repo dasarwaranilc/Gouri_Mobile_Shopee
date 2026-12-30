@@ -64,6 +64,7 @@ const translations={
   'This brand, model, RAM and ROM combination is already listed.':'हा ब्रँड, मॉडेल, RAM आणि ROM पर्याय आधीच नोंदलेला आहे.',
   'Model added to mobile catalogue.':'मोबाईल कॅटलॉगमध्ये मॉडेल जोडले.',
   'Add mobile to stock':'साठ्यात मोबाईल जोडा','Brand':'ब्रँड','Model':'मॉडेल','RAM':'RAM','ROM / Storage':'ROM / स्टोरेज',
+  'Vendor Name':'विक्रेत्याचे नाव','Vendor / supplier name':'विक्रेता / पुरवठादाराचे नाव',
   'e.g. Samsung':'उदा. Samsung','e.g. Galaxy S24':'उदा. Galaxy S24','e.g. 8GB / 256GB · Black':'उदा. 8GB / 256GB · काळा',
   'Colour':'रंग','IMEI / serial number *':'IMEI / अनुक्रमांक *','Unique device identifier':'उपकरणाचा अद्वितीय क्रमांक',
   'Date added':'जोडल्याची तारीख','Purchase cost (₹) *':'खरेदी किंमत (₹) *','Selling price (₹) *':'विक्री किंमत (₹) *',
@@ -88,11 +89,9 @@ const translations={
   'TAX INVOICE / SALES BILL':'कर पावती / विक्री बिल','Bill to':'बिल ग्राहकासाठी','Village:':'गाव:','Phone:':'फोन:','Email:':'ईमेल:','Price':'किंमत','Amount':'रक्कम',
   'Subtotal':'उपएकूण','Total paid':'एकूण भरले','Note:':'शेरा:','Address:':'पत्ता:','Prop.':'मालक:','Mobile No:':'मोबाईल क्र.:',
   'Thank you for shopping with Gouri Mobile Shopee!':`${SHOP_NAME_MR} मधून खरेदी केल्याबद्दल धन्यवाद!`,
-  'Bill copy ·':'बिलाची प्रत ·','Close':'बंद करा','⎙ Print':'⎙ प्रिंट','✉ Email':'✉ ईमेल','◉ WhatsApp':'◉ WhatsApp',
-  'Add the customer’s phone number when creating a bill to share on WhatsApp.':'WhatsApp वर शेअर करण्यासाठी बिल तयार करताना ग्राहकाचा फोन क्रमांक जोडा.',
-  'Enter a valid WhatsApp number, including country code if needed.':'योग्य WhatsApp क्रमांक टाका; आवश्यक असल्यास देशाचा कोडही द्या.',
-  'Add the customer’s email when creating a bill to share by email.':'ईमेलद्वारे शेअर करण्यासाठी बिल तयार करताना ग्राहकाचा ईमेल जोडा.',
-  'For a printable copy, please use the Print option in the shop app.':'प्रिंट करण्यायोग्य प्रत मिळवण्यासाठी दुकानाच्या अॅपमधील प्रिंट पर्याय वापरा.',
+  'Bill copy ·':'बिलाची प्रत ·','Close':'बंद करा','⎙ Print':'⎙ प्रिंट','📄 Share PDF':'📄 PDF शेअर करा','⇩ Download PDF':'⇩ PDF डाउनलोड करा',
+  'Bill PDF downloaded.':'बिलाची PDF डाउनलोड केली.',
+  'This device cannot share PDF files. The bill PDF was downloaded instead.':'या डिव्हाइसवर PDF शेअर करता येत नाही. त्याऐवजी बिलाची PDF डाउनलोड केली.',
   'Add daily cash entry':'दैनंदिन रोख नोंद जोडा','Entry type *':'नोंदीचा प्रकार *','Cash received (in)':'रोख जमा','Cash paid (out)':'रोख खर्च',
   'Amount (₹) *':'रक्कम (₹) *','Date *':'दिनांक *','Particulars *':'तपशील *',
   'e.g. Shop rent, accessories sale, supplier payment':'उदा. दुकानभाडे, अॅक्सेसरी विक्री, पुरवठादाराचे पेमेंट',
@@ -139,6 +138,7 @@ function translateText(value) {
     else if((match=trimmed.match(/^Inventory · ([0-9०-९,]+) phones?$/))) translated=`साठा · ${match[1]} मोबाईल`;
     else if(/^No configurations found for /.test(trimmed)) translated='निवडलेल्या ब्रँडसाठी मॉडेलची माहिती सापडली नाही.';
     else if((match=trimmed.match(/^Could not load mobile catalogue: (.+)$/))) translated=`मोबाईल कॅटलॉग लोड करता आला नाही: ${match[1]}`;
+    else if((match=trimmed.match(/^Could not create or share bill PDF: (.+)$/))) translated=`बिलाची PDF तयार किंवा शेअर करता आली नाही: ${match[1]}`;
     else if((match=trimmed.match(/^Could not save model to the PostgreSQL catalogue: (.+)$/))) translated=`PostgreSQL कॅटलॉगमध्ये मॉडेल जतन करता आले नाही: ${match[1]}`;
     else if((match=trimmed.match(/^The mobile catalogue rollback failed: (.+)$/))) translated=`मोबाईल कॅटलॉग रोलबॅक अयशस्वी: ${match[1]}`;
     else if((match=trimmed.match(/^Could not save the language preference: (.+)$/))) translated=`भाषेची पसंती जतन करता आली नाही: ${match[1]}`;
@@ -161,8 +161,8 @@ function translateText(value) {
 }
 function localizedShopIdentity() {
   return currentLanguage==='mr'
-    ? {name:SHOP_NAME_MR,address:SHOP_ADDRESS_MR,proprietor:SHOP_PROPRIETOR_MR,addressLabel:'पत्ता:',proprietorLabel:'मालक:',phoneLabel:'मोबाईल क्र.:'}
-    : {name:SHOP_NAME,address:SHOP_ADDRESS,proprietor:SHOP_PROPRIETOR,addressLabel:'Address:',proprietorLabel:'Prop.',phoneLabel:'Mobile No:'};
+    ? {name:SHOP_NAME_MR,address:SHOP_ADDRESS_MR,proprietor:SHOP_PROPRIETOR_MR,addressLabel:'पत्ता:',proprietorLabel:'मालक:',phoneLabel:'मोबाईल क्र.:',phone:SHOP_PHONE}
+    : {name:SHOP_NAME,address:SHOP_ADDRESS,proprietor:SHOP_PROPRIETOR,addressLabel:'Address:',proprietorLabel:'Prop.',phoneLabel:'Mobile No:',phone:SHOP_PHONE};
 }
 function translatePage(root=document.body) {
   document.documentElement.lang=currentLanguage==='mr'?'mr':'en';
@@ -267,9 +267,11 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     function save() {
       if(!databaseReady) { showToast('Log in to the PostgreSQL database before making changes.');return Promise.resolve(false); }
       const snapshot=JSON.parse(JSON.stringify(data));
+      const bills=snapshot.bills;
+      delete snapshot.bills;
       databaseWriteQueue=databaseWriteQueue.then(()=>{
         updateDatabaseStatus('Saving PostgreSQL database...');
-        return apiRequest('/api/data',{method:'PUT',body:JSON.stringify({data:snapshot,revision:databaseRevision})});
+        return apiRequest('/api/data',{method:'PUT',body:JSON.stringify({data:snapshot,bills,revision:databaseRevision})});
       }).then(result=>{
         databaseRevision=result.revision;
         updateDatabaseStatus('PostgreSQL database ready');
@@ -340,10 +342,10 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     }
     function renderInventory() {
       const q = (document.getElementById('stockSearch')?.value || '').trim().toLowerCase();
-      const items = data.stock.filter(p=>[p.brand,p.model,p.ram,p.rom,p.color,p.imei].join(' ').toLowerCase().includes(q));
+      const items = data.stock.filter(p=>[p.brand,p.model,p.ram,p.rom,p.color,p.vendorName,p.imei].join(' ').toLowerCase().includes(q));
       const container = document.getElementById('inventoryTable'); if (!container) return;
       document.getElementById('stockCountTitle').textContent = `Inventory · ${data.stock.length.toLocaleString(formatLocale())} phone${data.stock.length===1?'':'s'}`;
-      container.innerHTML = items.length ? `<table><thead><tr><th>Mobile</th><th>RAM / ROM</th><th>IMEI / Serial</th><th>Added</th><th>Cost</th><th>Selling price</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><strong>${escapeHTML(p.brand)} ${escapeHTML(p.model)}</strong><div style="font-size:10px;color:var(--muted);margin-top:4px">${escapeHTML(p.color||'')}</div></td><td>${escapeHTML([p.ram,p.rom].filter(Boolean).join(' / ')||'—')}</td><td>${escapeHTML(p.imei)}</td><td>${dateLabel(p.date)}</td><td>${money(p.cost)}</td><td><strong>${money(p.price)}</strong></td><td><button class="btn small danger" onclick="removeStock('${p.id}')">Remove</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No mobile stock found.</div>';
+      container.innerHTML = items.length ? `<table><thead><tr><th>Mobile</th><th>RAM / ROM</th><th>Vendor Name</th><th>IMEI / Serial</th><th>Added</th><th>Cost</th><th>Selling price</th><th></th></tr></thead><tbody>${items.map(p=>`<tr><td><strong>${escapeHTML(p.brand)} ${escapeHTML(p.model)}</strong><div style="font-size:10px;color:var(--muted);margin-top:4px">${escapeHTML(p.color||'')}</div></td><td>${escapeHTML([p.ram,p.rom].filter(Boolean).join(' / ')||'—')}</td><td>${escapeHTML(p.vendorName||'—')}</td><td>${escapeHTML(p.imei)}</td><td>${dateLabel(p.date)}</td><td>${money(p.cost)}</td><td><strong>${money(p.price)}</strong></td><td><button class="btn small danger" onclick="removeStock('${p.id}')">Remove</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No mobile stock found.</div>';
       translatePage(container);
     }
     function renderAccessoryCategoryCatalogue() {
@@ -602,6 +604,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       openModal('Add mobile to stock', `<form id="stockForm" class="form-grid" onsubmit="saveStock(event)">
         ${catalogueFields}
         <div class="field full"><label>Colour</label><input name="color" placeholder="e.g. Black"></div>
+        <div class="field"><label>Vendor Name</label><input name="vendorName" type="text" maxlength="120" placeholder="Vendor / supplier name"></div>
         <div class="field"><label>IMEI / serial number *</label><input name="imei" required maxlength="32" placeholder="Unique device identifier"></div>
         <div class="field"><label>Date added</label><input name="date" type="date" value="${todayISO()}" required></div>
         <div class="field"><label>Purchase cost (₹) *</label><input name="cost" type="number" min="0" step="0.01" required placeholder="0.00"></div>
@@ -616,7 +619,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       const f=event.target, v=Object.fromEntries(new FormData(f).entries());
       if(data.stock.some(p=>p.imei.trim().toLowerCase()===v.imei.trim().toLowerCase())) { showToast('A phone with this IMEI is already in stock.'); return; }
       const previous=JSON.parse(JSON.stringify(data));
-      data.stock.push({id:'ph-'+Date.now(),brand:v.brand.trim(),model:v.model.trim(),ram:(v.ram||'').trim(),rom:(v.rom||'').trim(),color:(v.color||'').trim(),imei:v.imei.trim(),date:v.date,cost:Number(v.cost),price:Number(v.price)});
+      data.stock.push({id:'ph-'+Date.now(),brand:v.brand.trim(),model:v.model.trim(),ram:(v.ram||'').trim(),rom:(v.rom||'').trim(),color:(v.color||'').trim(),vendorName:(v.vendorName||'').trim(),imei:v.imei.trim(),date:v.date,cost:Number(v.cost),price:Number(v.price)});
       if(!await save()) { data=previous;renderAll();return; }
       closeModal(); renderAll(); showSaveResult('Mobile added to stock.');
     }
@@ -805,7 +808,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     }
     function viewBill(id) {
       const b=data.bills.find(x=>x.id===id); if(!b) return;
-      const actions=`<button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="printBill()">⎙ Print</button><button class="btn" onclick="emailBill('${b.id}')">✉ Email</button><button class="btn primary" onclick="whatsappBill('${b.id}')">◉ WhatsApp</button>`;
+      const actions=`<button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="printBill()">⎙ Print</button><button class="btn" onclick="downloadBillPdf('${b.id}')">⇩ Download PDF</button><button class="btn primary" onclick="shareBillPdf('${b.id}')">📄 Share PDF</button>`;
       openModal('Bill copy · '+b.id,invoiceHTML(b),actions,true);
     }
     function billShareText(b) {
@@ -817,19 +820,40 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       const customerVillage=b.customer.village?`\n${labels.customerVillage} ${b.customer.village}`:'';
       return `${shop.name}\n${shop.addressLabel} ${shop.address}\n${shop.proprietorLabel} ${shop.proprietor}\n${shop.phoneLabel} ${SHOP_PHONE}\n\n${labels.date} ${dateLabel(b.date)}\n${labels.customer} ${b.customer.name}${customerVillage}${customerAddress}\n${b.items.map(item=>`${item.brand} ${item.productName||item.model}${Number(item.quantity)>1?` × ${item.quantity}`:''}${item.imei?` (IMEI ${item.imei})`:item.sku?` (SKU ${item.sku})`:''} — ${money(item.netAmount??(item.price-item.discount))}`).join('\n')}\n${labels.total} ${money(b.total)}\n${labels.payment} ${translateText(b.paymentMode)}\n${labels.thanks}`;
     }
-    function whatsappBill(id) {
-      const b=data.bills.find(x=>x.id===id); if(!b)return;
-      if(!b.customer.phone) { showToast('Add the customer’s phone number when creating a bill to share on WhatsApp.'); return; }
-      const phone=b.customer.phone.replace(/\D/g,'');
-      if(phone.length<10) { showToast('Enter a valid WhatsApp number, including country code if needed.'); return; }
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(billShareText(b))}`,'_blank','noopener');
+    async function getBillPdf(bill) {
+      return createBillPdf(bill,localizedShopIdentity(),currentLanguage);
     }
-    function emailBill(id) {
-      const b=data.bills.find(x=>x.id===id); if(!b)return;
-      if(!b.customer.email) { showToast('Add the customer’s email when creating a bill to share by email.'); return; }
-      const subject=`${SHOP_NAME} ${currentLanguage==='mr'?'बिल':'bill'} ${b.id}`;
-      const printNotice=currentLanguage==='mr'?'\n\nप्रिंट करण्यायोग्य प्रत मिळवण्यासाठी दुकानाच्या अॅपमधील प्रिंट पर्याय वापरा.':'\n\nFor a printable copy, please use the Print option in the shop app.';
-      window.location.href=`mailto:${encodeURIComponent(b.customer.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(billShareText(b)+printNotice)}`;
+    function downloadBillPdf(id) {
+      const bill=data.bills.find(item=>item.id===id);
+      if(!bill) return;
+      getBillPdf(bill).then(blob=>{
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`${bill.id}.pdf`;link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        showToast('Bill PDF downloaded.');
+      }).catch(error=>showToast(`Could not create or share bill PDF: ${error.message}`));
+    }
+    async function shareBillPdf(id) {
+      const bill=data.bills.find(item=>item.id===id);
+      if(!bill) return;
+      try {
+        const blob=await getBillPdf(bill);
+        const file=new File([blob],`${bill.id}.pdf`,{type:'application/pdf'});
+        if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})) {
+          await navigator.share({
+            files:[file],
+            title:`${SHOP_NAME} bill ${bill.id}`,
+            text:billShareText(bill)
+          });
+          return;
+        }
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=`${bill.id}.pdf`;link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        showToast('This device cannot share PDF files. The bill PDF was downloaded instead.');
+      } catch(error) {
+        if(error.name!=='AbortError') showToast(`Could not create or share bill PDF: ${error.message}`);
+      }
     }
     function printBill() {
       const box=document.getElementById('modalBox'); box.classList.add('printing');
@@ -872,14 +896,14 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         const normalize=s=>s.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
         const headers=rows[0].map(normalize);
         const find=(names)=>headers.findIndex(h=>names.includes(h));
-        const ix={brand:find(['brand','make']),model:find(['model','mobilemodel']),ram:find(['ram']),rom:find(['rom','storage']),color:find(['colour','color','variant','specification']),imei:find(['imei','serial','serialnumber']),cost:find(['cost','purchasecost','buyingprice']),price:find(['price','sellingprice','retailprice']),date:find(['date','dateadded'])};
+        const ix={brand:find(['brand','make']),model:find(['model','mobilemodel']),ram:find(['ram']),rom:find(['rom','storage']),color:find(['colour','color','variant','specification']),vendorName:find(['vendorname','vendor','supplier']),imei:find(['imei','serial','serialnumber']),cost:find(['cost','purchasecost','buyingprice']),price:find(['price','sellingprice','retailprice']),date:find(['date','dateadded'])};
         const required=['brand','model','imei','cost','price']; const missing=required.filter(k=>ix[k]<0);
         if(missing.length)throw new Error('Missing required CSV columns: '+missing.join(', ')+'.');
         const candidates=rows.slice(1).map((cells,index)=>{
           const get=k=>ix[k]<0?'':String(cells[ix[k]]||'').trim();
           const cost=Number(get('cost').replace(/[₹,\s]/g,'')),price=Number(get('price').replace(/[₹,\s]/g,''));
           if(!get('brand')||!get('model')||!get('imei')||!Number.isFinite(cost)||!Number.isFinite(price)||cost<0||price<0)throw new Error(`Invalid data on CSV row ${index+2}.`);
-          return {id:'ph-'+Date.now()+'-'+index,brand:get('brand'),model:get('model'),ram:get('ram'),rom:get('rom'),color:get('color'),imei:get('imei'),cost,price,date:get('date')||todayISO()};
+          return {id:'ph-'+Date.now()+'-'+index,brand:get('brand'),model:get('model'),ram:get('ram'),rom:get('rom'),color:get('color'),vendorName:get('vendorName'),imei:get('imei'),cost,price,date:get('date')||todayISO()};
         });
         const incoming=new Set(); for(const p of candidates){const key=p.imei.toLowerCase();if(incoming.has(key)||data.stock.some(s=>s.imei.toLowerCase()===key))throw new Error(`Duplicate IMEI in import: ${p.imei}.`);incoming.add(key);}
         const previous=JSON.parse(JSON.stringify(data));
@@ -891,7 +915,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       reader.readAsText(file);
     }
     function exportStock() {
-      const values=[['Brand','Model','RAM','ROM','Colour','IMEI','Date added','Purchase cost','Selling price'],...data.stock.map(p=>[p.brand,p.model,p.ram||'',p.rom||'',p.color||'',p.imei,p.date,p.cost,p.price])];
+      const values=[['Brand','Model','RAM','ROM','Colour','Vendor Name','IMEI','Date added','Purchase cost','Selling price'],...data.stock.map(p=>[p.brand,p.model,p.ram||'',p.rom||'',p.color||'',p.vendorName||'',p.imei,p.date,p.cost,p.price])];
       const csv=values.map(row=>row.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\\r\\n');
       const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='gouri-mobile-stock-'+todayISO()+'.csv';a.click();URL.revokeObjectURL(url);
@@ -959,7 +983,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       });
       const serialized=JSON.stringify(source);
       return [
-        {name:'Mobile Stock',rows:[['Brand','Model','RAM','ROM','Colour','IMEI / serial','Date added','Purchase cost','Selling price'],...source.stock.map(p=>[p.brand,p.model,p.ram||'',p.rom||'',p.color||'',p.imei,p.date,Number(p.cost),Number(p.price)])]},
+        {name:'Mobile Stock',rows:[['Brand','Model','RAM','ROM','Colour','Vendor Name','IMEI / serial','Date added','Purchase cost','Selling price'],...source.stock.map(p=>[p.brand,p.model,p.ram||'',p.rom||'',p.color||'',p.vendorName||'',p.imei,p.date,Number(p.cost),Number(p.price)])]},
         {name:'Mobile Catalogue',rows:[['Brand','Model','RAM','ROM','Network'],...combinedMobileCatalogue(source.catalogue||[]).map(item=>[item.brand,item.model,item.ram,item.rom,item.network||''])]},
         {name:'Accessory Stock',rows:[['Product ID','Category','Subcategory','Product Type','Brand','Product Name','Compatible Mobile Model','Variant','SKU','Barcode','Purchase Price','MRP','Selling Price','GST Rate','Opening Stock','Current Stock','Minimum Stock','Supplier','Warranty (months)','Stock Location','Product Status','Date Added'],...(source.accessories||[]).map(item=>[item.id,item.category,item.subcategory,item.productType,item.brand,item.name,item.compatibleModel,item.variant,item.sku,item.barcode,Number(item.cost),Number(item.mrp),Number(item.price),Number(item.gstRate),Number(item.openingStock),Number(item.quantity),Number(item.minimumStock),item.supplier,item.warrantyMonths,item.location,item.status,item.dateAdded])]},
         {name:'Bills',rows:bills},
@@ -980,12 +1004,12 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
           soldRows.push([bill.date,bill.id,customer.name||'',String(customer.village||'').trim()||'Not specified',customer.phone||'',customer.email||'',accessory?'Accessory':'Mobile phone',item.category||'',item.subcategory||'',item.productType||'',item.brand||'',item.productName||item.model||'',item.compatibleModel||'',item.ram||'',item.rom||'',item.variant||item.color||'',item.sku||'',item.barcode||'',item.imei||'',quantity,Number(item.unitPrice??(price/quantity))||0,price,discount,Number(item.taxableAmount??(price-discount))||0,Number(item.gstRate)||0,Number(item.gstAmount)||0,Number(item.netAmount??(price-discount))||0,bill.paymentMode||'']);
         });
       });
-      const availableRows=[['Date Added','Item Type','Category','Subcategory','Product Type','Brand','Product Name / Model','Compatible Mobile Model','RAM','ROM','Colour / Variant','SKU','Barcode','IMEI / Serial','Current Quantity','Minimum Stock','Purchase Cost','Selling Price','GST Rate','Product Status'],
+      const availableRows=[['Date Added','Item Type','Category','Subcategory','Product Type','Brand','Product Name / Model','Vendor Name','Compatible Mobile Model','RAM','ROM','Colour / Variant','SKU','Barcode','IMEI / Serial','Current Quantity','Minimum Stock','Purchase Cost','Selling Price','GST Rate','Product Status'],
         ...[
-          ...source.stock.map(phone=>({date:phone.date||'',type:'Mobile phone',category:'Mobile Phones',brand:phone.brand||'',name:phone.model||'',ram:phone.ram||'',rom:phone.rom||'',variant:phone.color||'',imei:phone.imei||'',quantity:1,cost:Number(phone.cost)||0,price:Number(phone.price)||0})),
+          ...source.stock.map(phone=>({date:phone.date||'',type:'Mobile phone',category:'Mobile Phones',brand:phone.brand||'',name:phone.model||'',vendorName:phone.vendorName||'',ram:phone.ram||'',rom:phone.rom||'',variant:phone.color||'',imei:phone.imei||'',quantity:1,cost:Number(phone.cost)||0,price:Number(phone.price)||0})),
           ...(source.accessories||[]).map(item=>({date:item.dateAdded||'',type:'Accessory',category:item.category||'',subcategory:item.subcategory||'',productType:item.productType||'',brand:item.brand||'',name:item.name||'',compatibleModel:item.compatibleModel||'',variant:item.variant||'',sku:item.sku||'',barcode:item.barcode||'',quantity:Number(item.quantity)||0,minimumStock:Number(item.minimumStock)||0,cost:Number(item.cost)||0,price:Number(item.price)||0,gstRate:Number(item.gstRate)||0,status:item.status||''}))
         ].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.type||'').localeCompare(String(b.type||''))||String(a.brand||'').localeCompare(String(b.brand||''))||String(a.name||'').localeCompare(String(b.name||'')))
-          .map(item=>[item.date,item.type,item.category,item.subcategory||'',item.productType||'',item.brand,item.name,item.compatibleModel||'',item.ram||'',item.rom||'',item.variant||'',item.sku||'',item.barcode||'',item.imei||'',item.quantity,item.minimumStock||0,item.cost,item.price,item.gstRate||0,item.status||''])];
+          .map(item=>[item.date,item.type,item.category,item.subcategory||'',item.productType||'',item.brand,item.name,item.vendorName||'',item.compatibleModel||'',item.ram||'',item.rom||'',item.variant||'',item.sku||'',item.barcode||'',item.imei||'',item.quantity,item.minimumStock||0,item.cost,item.price,item.gstRate||0,item.status||''])];
       const normalize=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
       const customers=new Map();
       sortedBills.forEach(bill=>{
@@ -1091,7 +1115,10 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       updateDatabaseStatus('Connecting to PostgreSQL database...');
       try {
         const payload=await apiRequest('/api/data');
-        data=normalizeDatabaseState(payload.data);
+        data=normalizeDatabaseState({
+          ...payload.data,
+          bills:Array.isArray(payload.bills)?payload.bills:payload.data.bills
+        });
         databaseRevision=payload.revision;
         databaseReady=true;
         refreshMobileCatalogue();
