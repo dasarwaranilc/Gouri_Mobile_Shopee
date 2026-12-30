@@ -42,6 +42,18 @@ async function ensureStorage() {
                 )
             `);
             await pool.query(`
+                CREATE TABLE IF NOT EXISTS stock_items (
+                    row_id BIGSERIAL PRIMARY KEY,
+                    stock_data JSONB NOT NULL
+                )
+            `);
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS cash_entries (
+                    row_id BIGSERIAL PRIMARY KEY,
+                    cash_data JSONB NOT NULL
+                )
+            `);
+            await pool.query(`
                 INSERT INTO shop_state (id, data)
                 VALUES (1, $1::jsonb)
                 ON CONFLICT (id) DO NOTHING
@@ -113,6 +125,9 @@ async function ensureStorage() {
             const client = await pool.connect();
             try {
                 await client.query("BEGIN");
+                await client.query(
+                    "SELECT pg_advisory_xact_lock(hashtext('gouri-mobile-shopee-schema-migrations'))"
+                );
                 const migration = await client.query(
                     `SELECT migration_key
                      FROM schema_migrations
@@ -199,6 +214,89 @@ async function ensureStorage() {
                     await client.query(
                         `INSERT INTO schema_migrations (migration_key)
                          VALUES ('move-bills-to-bills-table-v1')
+                         ON CONFLICT (migration_key) DO NOTHING`
+                    );
+                }
+
+                const recordsMigration = await client.query(
+                    `SELECT migration_key
+                     FROM schema_migrations
+                     WHERE migration_key = 'move-stock-cash-catalogue-to-dedicated-tables-v1'`
+                );
+                if (!recordsMigration.rowCount) {
+                    const storedArrays = await client.query(`
+                        SELECT
+                            (data ? 'stock' AND jsonb_typeof(data->'stock') <> 'array') AS invalid_stock,
+                            (data ? 'cash' AND jsonb_typeof(data->'cash') <> 'array') AS invalid_cash,
+                            (data ? 'catalogue' AND jsonb_typeof(data->'catalogue') <> 'array') AS invalid_catalogue
+                        FROM shop_state
+                        WHERE id = 1
+                    `);
+                    const storedState = storedArrays.rows[0];
+                    if (storedState.invalid_stock || storedState.invalid_cash || storedState.invalid_catalogue) {
+                        throw new Error("Cannot migrate stock, cash, or catalogue because a stored collection is not an array.");
+                    }
+
+                    await client.query(`
+                        INSERT INTO mobile_models (brand, model, ram, rom, network)
+                        SELECT DISTINCT
+                            BTRIM(item.value->>'brand'),
+                            BTRIM(item.value->>'model'),
+                            COALESCE(BTRIM(item.value->>'ram'), ''),
+                            COALESCE(BTRIM(item.value->>'rom'), ''),
+                            COALESCE(BTRIM(item.value->>'network'), '')
+                        FROM shop_state AS state
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof(state.data->'catalogue') = 'array'
+                                    THEN state.data->'catalogue'
+                                ELSE '[]'::jsonb
+                            END
+                        ) AS item(value)
+                        WHERE state.id = 1
+                          AND NULLIF(BTRIM(item.value->>'brand'), '') IS NOT NULL
+                          AND NULLIF(BTRIM(item.value->>'model'), '') IS NOT NULL
+                        ON CONFLICT DO NOTHING
+                    `);
+                    await client.query(`
+                        INSERT INTO stock_items (stock_data)
+                        SELECT item.value
+                        FROM shop_state AS state
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof(state.data->'stock') = 'array'
+                                    THEN state.data->'stock'
+                                ELSE '[]'::jsonb
+                            END
+                        ) WITH ORDINALITY AS item(value, position)
+                        WHERE state.id = 1
+                        ORDER BY item.position
+                    `);
+                    await client.query(`
+                        INSERT INTO cash_entries (cash_data)
+                        SELECT item.value
+                        FROM shop_state AS state
+                        CROSS JOIN LATERAL jsonb_array_elements(
+                            CASE
+                                WHEN jsonb_typeof(state.data->'cash') = 'array'
+                                    THEN state.data->'cash'
+                                ELSE '[]'::jsonb
+                            END
+                        ) WITH ORDINALITY AS item(value, position)
+                        WHERE state.id = 1
+                        ORDER BY item.position
+                    `);
+                    await client.query(
+                        `UPDATE shop_state
+                         SET data = data - 'stock' - 'cash' - 'catalogue',
+                             revision = revision + 1,
+                             updated_at = NOW()
+                         WHERE id = 1
+                           AND (data ? 'stock' OR data ? 'cash' OR data ? 'catalogue')`
+                    );
+                    await client.query(
+                        `INSERT INTO schema_migrations (migration_key)
+                         VALUES ('move-stock-cash-catalogue-to-dedicated-tables-v1')
                          ON CONFLICT (migration_key) DO NOTHING`
                     );
                 }
@@ -306,17 +404,36 @@ app.post("/api/logout", requireLogin, (req, res) => {
 app.get("/api/data", requireLogin, async (req, res) => {
     try {
         await ensureStorage();
-        const [stateResult, catalogueResult, billsResult] = await Promise.all([
-            pool.query("SELECT data, revision FROM shop_state WHERE id = 1"),
-            pool.query("SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"),
-            pool.query("SELECT bill_data FROM bills ORDER BY created_at, bill_id")
-        ]);
-        const state = stateResult.rows[0];
-        res.json({
-            data: { ...state.data, catalogue: catalogueResult.rows },
-            bills: billsResult.rows.map(row => row.bill_data),
-            revision: state.revision
-        });
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+            const stateResult = await client.query("SELECT data, revision FROM shop_state WHERE id = 1");
+            const stockResult = await client.query("SELECT stock_data FROM stock_items ORDER BY row_id");
+            const cashResult = await client.query("SELECT cash_data FROM cash_entries ORDER BY row_id");
+            const catalogueResult = await client.query(
+                "SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"
+            );
+            const billsResult = await client.query(
+                "SELECT bill_data FROM bills ORDER BY created_at, bill_id"
+            );
+            await client.query("COMMIT");
+            const state = stateResult.rows[0];
+            res.json({
+                data: {
+                    ...state.data,
+                    stock: stockResult.rows.map(row => row.stock_data),
+                    cash: cashResult.rows.map(row => row.cash_data),
+                    catalogue: catalogueResult.rows
+                },
+                bills: billsResult.rows.map(row => row.bill_data),
+                revision: state.revision
+            });
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
     } catch (error) {
         console.error("Could not load shop data:", error.message);
         jsonError(res, 500, "Could not load shop data.");
@@ -339,6 +456,9 @@ app.put("/api/data", requireLogin, async (req, res) => {
         await ensureStorage();
         const shopData = { ...data };
         delete shopData.bills;
+        delete shopData.stock;
+        delete shopData.cash;
+        delete shopData.catalogue;
         const client = await pool.connect();
         try {
             await client.query("BEGIN");
@@ -358,12 +478,30 @@ app.put("/api/data", requireLogin, async (req, res) => {
                 });
             }
             await client.query("DELETE FROM bills");
+            await client.query("DELETE FROM stock_items");
+            await client.query("DELETE FROM cash_entries");
             if (bills.length) {
                 await client.query(`
                     INSERT INTO bills (bill_id, bill_data)
                     SELECT item.value->>'id', item.value
                     FROM jsonb_array_elements($1::jsonb) AS item(value)
                 `, [JSON.stringify(bills)]);
+            }
+            if (data.stock.length) {
+                await client.query(`
+                    INSERT INTO stock_items (stock_data)
+                    SELECT item.value
+                    FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS item(value, position)
+                    ORDER BY item.position
+                `, [JSON.stringify(data.stock)]);
+            }
+            if (data.cash.length) {
+                await client.query(`
+                    INSERT INTO cash_entries (cash_data)
+                    SELECT item.value
+                    FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS item(value, position)
+                    ORDER BY item.position
+                `, [JSON.stringify(data.cash)]);
             }
             await client.query("COMMIT");
             res.json({ revision: updated.rows[0].revision });

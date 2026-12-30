@@ -77,8 +77,8 @@ Except for the health check, API root, and login, shop routes require an `Author
 | `GET` | `/api/health` | Checks connectivity to PostgreSQL using `SELECT 1` |
 | `POST` | `/api/login` | Checks the configured shop password and returns a signed token |
 | `POST` | `/api/logout` | Authenticated logout acknowledgement; the browser removes its token |
-| `GET` | `/api/data` | Returns shop state, the separate bill list, and its current revision |
-| `PUT` | `/api/data` | Saves shop state and bills atomically if the supplied revision is current |
+| `GET` | `/api/data` | Returns shop data, separate stock/cash/catalogue/bill lists, and its current revision |
+| `PUT` | `/api/data` | Saves shop data, stock, cash, and bills atomically if the supplied revision is current |
 | `GET` | `/api/catalogue` | Returns all model entries from the dedicated database table |
 | `POST` | `/api/catalogue` | Adds one model configuration; duplicate configurations return `409` |
 | `PUT` | `/api/catalogue` | Replaces the catalogue, used by full legacy-backup import |
@@ -131,7 +131,7 @@ Shop data update request:
 }
 ```
 
-Bills are sent and returned as a top-level `bills` array, separate from the rest of `data`. The server stores each bill as an individual row in the `bills` table while keeping the existing frontend bill shape. Bill changes and the shop-state revision update are committed in one database transaction. The server returns the incremented revision after a successful update. If another device has saved since the caller loaded the data, the API returns HTTP `409`; refresh the data before trying again. Invalid payloads return HTTP `400`, missing or expired authentication returns `401`, and database failures return `500`.
+The API keeps the existing frontend payload shape. `stock`, `cash`, and `catalogue` are returned inside `data`; bills are returned as a top-level `bills` array. The server persists mobile stock and cash entries as individual rows, bills as individual rows, and catalogue configurations in `mobile_models`. Full data saves update stock, cash, bills, the remaining shop state, and its revision atomically. Catalogue changes continue to use the dedicated catalogue routes. If another device has saved since the caller loaded data, the API returns HTTP `409`; refresh before trying again. Invalid payloads return HTTP `400`, missing or expired authentication returns `401`, and database failures return `500`.
 
 Add-model requests use `{ "entry": { "brand": "...", "model": "...", "ram": "...", "rom": "..." } }`. Full catalogue replacement uses `{ "entries": [...] }`.
 
@@ -141,16 +141,18 @@ The API creates the PostgreSQL tables on first use:
 
 - `shop_state` stores one row (`id = 1`) containing:
 
-  - `data JSONB` — mobile stock, accessories, cash entries, and opening balance
+  - `data JSONB` — accessories and opening balance
   - `revision INTEGER` — optimistic concurrency version
   - `updated_at TIMESTAMPTZ` — last successful full-state update time
+- `stock_items` stores each mobile stock record in `stock_data JSONB`, with a row ID preserving list order.
+- `cash_entries` stores each cash record in `cash_data JSONB`, with a row ID preserving list order.
 - `mobile_models` stores each model configuration with `brand`, `model`, `ram`, `rom`, `network`, and a creation timestamp. A case/whitespace-insensitive unique index prevents duplicate brand/model/RAM/ROM combinations.
 - `bills` stores one bill per row, keyed by `bill_id`, with the complete bill in `bill_data JSONB` and a database creation timestamp.
-- `schema_migrations` records one-time bill and catalogue migrations.
+- `schema_migrations` records one-time bill, stock/cash, and catalogue migrations.
 
-The `bills` table is separate from the `shop_state` JSON document. The mobile catalogue is also stored separately in `mobile_models` and merged into `/api/data` responses. Phones, accessories, and cash entries remain JSON arrays in `shop_state.data`.
+Stock, cash entries, bills, and mobile catalogue configurations are stored outside the `shop_state` JSON document and combined into the existing API payload when loaded. Accessories and the opening balance remain in `shop_state.data`.
 
-On first backend initialization, a bills migration moves existing entries from `shop_state.data.bills` to the `bills` table and removes the old JSON key in the same transaction. The migration validates bill IDs, bumps the shop-state revision, and preserves the legacy state if it encounters missing or duplicate IDs. It records a migration marker so this move is not repeated. The model bootstrap separately seeds configurations from `mobile-models.seed.json` and copies entries from the old JSON catalogue sources. The initial JSON seed was extracted from the provided `All_Mobile_List.xlsx`. The Add Model form inserts directly into `mobile_models`; catalogue refresh reads the table and no longer reads or syncs `Inventory/All_Mobile_List.xlsx`.
+On first backend initialization, migrations move existing bills, stock records, and cash entries out of `shop_state.data`, then remove those JSON keys in the same transaction. The stock and cash migration checks that stored values are arrays and keeps the original records and list order. Catalogue configurations are seeded into `mobile_models` from `mobile-models.seed.json` and the old JSON catalogue sources before the legacy `catalogue` key is removed. Each migration records a marker so it is not repeated. The initial JSON seed was extracted from the provided `All_Mobile_List.xlsx`. The Add Model form inserts directly into `mobile_models`; catalogue refresh reads that table and no longer reads or syncs `Inventory/All_Mobile_List.xlsx`.
 
 The `PUT /api/catalogue` route is retained for importing a full legacy workbook; ordinary Add Model operations use `POST /api/catalogue`.
 
@@ -234,7 +236,7 @@ The frontend uses the deployed API URL by default. For local API development, ch
 - The Express API currently allows cross-origin requests from any origin (`Access-Control-Allow-Origin: *`) and does not use cookies; authenticated routes require a bearer token. Restrict CORS to the actual static-site origin when that hostname is finalized.
 - The login endpoint does not currently implement rate limiting. Protect the shared password and consider adding rate limiting before broad public use.
 - Logout removes the frontend token but does not maintain a server-side token revocation list.
-- State is stored as a single JSONB document. This fits the current shop app and revision-based saves, but very large datasets may eventually benefit from normalized product, bill, and cash tables.
+- Accessories and the opening cash balance remain in a JSONB state row; mobile stock, cash entries, bills, and catalogue models use dedicated tables.
 - The `/api/inventory` routes are retained for legacy compatibility and only work if an `inventory` table already exists.
 - The frontend sends JSON API requests with a 10 MB body limit on the backend. Large imports/backups should be tested against that limit.
 - The current `npm test` script is a placeholder and does not run an automated test suite.
