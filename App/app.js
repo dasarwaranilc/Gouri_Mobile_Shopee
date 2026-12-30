@@ -1,3 +1,5 @@
+const API_BASE_URL='https://gouri-mobile-shopee.onrender.com';
+const API_TOKEN_STORAGE_KEY='gouri-mobile-shop-api-token';
 const pageDefinitions = [
   {id:'dashboard',file:'index.html',label:'Dashboard',mobile:'Home',icon:'⌂'},
   {id:'billing',file:'billing.html',label:'Billing',mobile:'Billing',icon:'▤'},
@@ -259,6 +261,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     let databaseReady = false;
     let databaseRevision = 0;
     let databaseWriteQueue = Promise.resolve();
+    let apiToken = sessionStorage.getItem(API_TOKEN_STORAGE_KEY) || '';
     function catalogueKey(item) {
       return [item.brand,item.model,item.ram,item.rom].map(value=>String(value||'').trim().toLowerCase()).join('|');
     }
@@ -1054,11 +1057,16 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     async function apiRequest(url,options={}) {
       const headers={...(options.headers||{})};
       if(options.body) headers['Content-Type']='application/json';
-      const response=await fetch(url,{credentials:'same-origin',...options,headers});
+      if(apiToken) headers.Authorization=`Bearer ${apiToken}`;
+      const response=await fetch(`${API_BASE_URL}${url}`,{credentials:'omit',...options,headers});
       let payload={};
       try { payload=await response.json(); }
       catch(error) { throw new Error(`The server returned an invalid response: ${error.message}`); }
       if(!response.ok) {
+        if(response.status===401&&url!=='/api/login') {
+          apiToken='';
+          sessionStorage.removeItem(API_TOKEN_STORAGE_KEY);
+        }
         const requestError=new Error(payload.error||`Server request failed (${response.status}).`);
         requestError.status=response.status;
         throw requestError;
@@ -1086,7 +1094,9 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       event.preventDefault();
       const form=event.target,password=document.getElementById('databasePassword').value;
       try {
-        await apiRequest('/api/login',{method:'POST',body:JSON.stringify({password})});
+        const result=await apiRequest('/api/login',{method:'POST',body:JSON.stringify({password})});
+        apiToken=result.token;
+        sessionStorage.setItem(API_TOKEN_STORAGE_KEY,apiToken);
         form.reset();
         document.getElementById('databaseLoginError').textContent='';
         await loadPostgresDatabase();
@@ -1097,6 +1107,8 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     async function logoutDatabase() {
       try { await apiRequest('/api/logout',{method:'POST'}); }
       catch(error) { showToast(`Could not log out cleanly: ${error.message}`); }
+      apiToken='';
+      sessionStorage.removeItem(API_TOKEN_STORAGE_KEY);
       databaseReady=false;
       databaseRevision=0;
       document.getElementById('databaseLogout').hidden=true;
