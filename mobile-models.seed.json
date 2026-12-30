@@ -1,0 +1,205 @@
+[
+  {
+    "brand": "OPPO",
+    "model": "Find X10",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "OPPO",
+    "model": "Find X10",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "OPPO",
+    "model": "Reno16 5G",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "OPPO",
+    "model": "Reno16 5G",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "OPPO",
+    "model": "Reno16c 5G",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "OPPO",
+    "model": "Reno16c 5G",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "T5x 5G",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "T5x 5G",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "X200T",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "X200T",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "V70",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "V70",
+    "ram": "4GB",
+    "rom": "64GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 70 Pro",
+    "ram": "4GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 70 Pro",
+    "ram": "6GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 70 Pro+",
+    "ram": "6GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 70 Max",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 60 Pro",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 60 Pro",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 60 Fusion",
+    "ram": "6GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 60 Fusion",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "MOTOROLA",
+    "model": "Edge 50",
+    "ram": "4GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "REALME",
+    "model": "16 5G",
+    "ram": "6GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "REALME",
+    "model": "16 5G",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "REALME",
+    "model": "C83 5G",
+    "ram": "8GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "REALME",
+    "model": "C83 5G",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "REALME",
+    "model": "Narzo 90 5G",
+    "ram": "12GB",
+    "rom": "256GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "T2X",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": "5G"
+  },
+  {
+    "brand": "VIVO",
+    "model": "T2X",
+    "ram": "16GB",
+    "rom": "256GB",
+    "network": ""
+  },
+  {
+    "brand": "OPPO",
+    "model": "A6X",
+    "ram": "8GB",
+    "rom": "128GB",
+    "network": ""
+  }
+]

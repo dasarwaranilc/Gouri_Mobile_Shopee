@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
 const pool = require("./db");
+const INITIAL_MOBILE_MODELS = require("./mobile-models.seed.json");
 
 const app = express();
 const INITIAL_DATA = {
@@ -39,6 +40,113 @@ async function ensureStorage() {
                 VALUES (1, $1::jsonb)
                 ON CONFLICT (id) DO NOTHING
             `, [JSON.stringify(INITIAL_DATA)]);
+
+            const legacyCatalogueColumns = await pool.query(`
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = 'mobile_catalogue'
+            `);
+            const hasLegacyCatalogueTable = legacyCatalogueColumns.rows.some(
+                row => row.column_name === "entries"
+            );
+            const legacyCatalogueSource = hasLegacyCatalogueTable
+                ? `UNION ALL
+                   SELECT item.value
+                   FROM mobile_catalogue AS legacy
+                   CROSS JOIN LATERAL jsonb_array_elements(
+                       CASE
+                           WHEN jsonb_typeof(legacy.entries) = 'array'
+                               THEN legacy.entries
+                           ELSE '[]'::jsonb
+                       END
+                   ) AS item(value)`
+                : "";
+            const catalogueSources = `
+                SELECT item.value
+                FROM shop_state AS state
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    CASE
+                        WHEN jsonb_typeof(state.data->'catalogue') = 'array'
+                            THEN state.data->'catalogue'
+                        ELSE '[]'::jsonb
+                    END
+                ) AS item(value)
+                ${legacyCatalogueSource}
+                UNION ALL
+                SELECT item.value
+                FROM jsonb_array_elements($1::jsonb) AS item(value)
+            `;
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS mobile_models (
+                    id BIGSERIAL PRIMARY KEY,
+                    brand TEXT NOT NULL,
+                    model TEXT NOT NULL,
+                    ram TEXT NOT NULL DEFAULT '',
+                    rom TEXT NOT NULL DEFAULT '',
+                    network TEXT NOT NULL DEFAULT '',
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            `);
+            await pool.query(`
+                CREATE UNIQUE INDEX IF NOT EXISTS mobile_models_configuration_unique
+                ON mobile_models (
+                    LOWER(BTRIM(brand)),
+                    LOWER(BTRIM(model)),
+                    LOWER(BTRIM(ram)),
+                    LOWER(BTRIM(rom))
+                )
+            `);
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    migration_key TEXT PRIMARY KEY,
+                    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            `);
+
+            const client = await pool.connect();
+            try {
+                await client.query("BEGIN");
+                const migration = await client.query(
+                    `SELECT migration_key
+                     FROM schema_migrations
+                     WHERE migration_key = 'seed-mobile-catalogue-from-shop-state-v1'`
+                );
+                if (!migration.rowCount) {
+                    await client.query(`
+                        INSERT INTO mobile_models (brand, model, ram, rom, network)
+                        SELECT DISTINCT
+                            BTRIM(seed.value->>'brand'),
+                            BTRIM(seed.value->>'model'),
+                            COALESCE(BTRIM(seed.value->>'ram'), ''),
+                            COALESCE(BTRIM(seed.value->>'rom'), ''),
+                            COALESCE(BTRIM(seed.value->>'network'), '')
+                        FROM (${catalogueSources}) AS seed(value)
+                        WHERE NULLIF(BTRIM(seed.value->>'brand'), '') IS NOT NULL
+                          AND NULLIF(BTRIM(seed.value->>'model'), '') IS NOT NULL
+                        ON CONFLICT DO NOTHING
+                    `, [JSON.stringify(INITIAL_MOBILE_MODELS)]);
+                    const seedSource = await client.query(`
+                        SELECT COUNT(*) AS count
+                        FROM (${catalogueSources}) AS seed(value)
+                        WHERE NULLIF(BTRIM(seed.value->>'brand'), '') IS NOT NULL
+                          AND NULLIF(BTRIM(seed.value->>'model'), '') IS NOT NULL
+                    `, [JSON.stringify(INITIAL_MOBILE_MODELS)]);
+                    if (Number(seedSource.rows[0].count) > 0) {
+                        await client.query(
+                            `INSERT INTO schema_migrations (migration_key)
+                             VALUES ('seed-mobile-catalogue-from-shop-state-v1')
+                             ON CONFLICT (migration_key) DO NOTHING`
+                        );
+                    }
+                }
+                await client.query("COMMIT");
+            } catch (error) {
+                await client.query("ROLLBACK");
+                throw error;
+            } finally {
+                client.release();
+            }
         })().catch(error => {
             storageReady = undefined;
             throw error;
@@ -128,10 +236,15 @@ app.post("/api/logout", requireLogin, (req, res) => {
 app.get("/api/data", requireLogin, async (req, res) => {
     try {
         await ensureStorage();
-        const result = await pool.query(
-            "SELECT data, revision FROM shop_state WHERE id = 1"
-        );
-        res.json({ data: result.rows[0].data, revision: result.rows[0].revision });
+        const [stateResult, catalogueResult] = await Promise.all([
+            pool.query("SELECT data, revision FROM shop_state WHERE id = 1"),
+            pool.query("SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom")
+        ]);
+        const state = stateResult.rows[0];
+        res.json({
+            data: { ...state.data, catalogue: catalogueResult.rows },
+            revision: state.revision
+        });
     } catch (error) {
         console.error("Could not load shop data:", error.message);
         jsonError(res, 500, "Could not load shop data.");
@@ -172,9 +285,9 @@ app.get("/api/catalogue", requireLogin, async (req, res) => {
     try {
         await ensureStorage();
         const result = await pool.query(
-            "SELECT COALESCE(data->'catalogue', '[]'::jsonb) AS entries FROM shop_state WHERE id = 1"
+            "SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"
         );
-        res.json({ entries: result.rows[0].entries });
+        res.json({ entries: result.rows });
     } catch (error) {
         console.error("Could not load mobile catalogue:", error.message);
         jsonError(res, 500, "Could not load mobile catalogue.");
@@ -189,25 +302,109 @@ app.put("/api/catalogue", requireLogin, async (req, res) => {
             entry &&
             typeof entry.brand === "string" &&
             typeof entry.model === "string" &&
-            typeof entry.ram === "string" &&
-            typeof entry.rom === "string"
+            (entry.ram === undefined || typeof entry.ram === "string") &&
+            (entry.rom === undefined || typeof entry.rom === "string") &&
+            (entry.network === undefined || typeof entry.network === "string")
         );
     if (!validEntries) return jsonError(res, 400, "The mobile catalogue format is invalid.");
 
     try {
         await ensureStorage();
-        const result = await pool.query(
-            `UPDATE shop_state
-             SET data = jsonb_set(data, '{catalogue}', $1::jsonb, true),
-                 updated_at = NOW()
-             WHERE id = 1
-             RETURNING data->'catalogue' AS entries`,
-            [JSON.stringify(entries)]
+        const normalizedEntries = entries.map(entry => ({
+            brand: entry.brand.trim(),
+            model: entry.model.trim(),
+            ram: String(entry.ram || "").trim(),
+            rom: String(entry.rom || "").trim(),
+            network: String(entry.network || "").trim()
+        }));
+        const keys = normalizedEntries.map(entry =>
+            [entry.brand, entry.model, entry.ram, entry.rom]
+                .map(value => value.toLowerCase())
+                .join("|")
         );
-        res.json({ entries: result.rows[0].entries });
+        if (new Set(keys).size !== keys.length ||
+            normalizedEntries.some(entry => !entry.brand || !entry.model)) {
+            return jsonError(res, 400, "Catalogue entries must have unique brand and model configurations.");
+        }
+
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            await client.query("DELETE FROM mobile_models");
+            if (normalizedEntries.length) {
+                await client.query(
+                    `INSERT INTO mobile_models (brand, model, ram, rom, network)
+                     SELECT brand, model, ram, rom, network
+                     FROM jsonb_to_recordset($1::jsonb) AS entry(
+                         brand TEXT, model TEXT, ram TEXT, rom TEXT, network TEXT
+                     )`,
+                    [JSON.stringify(normalizedEntries)]
+                );
+            }
+            await client.query("COMMIT");
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
+        }
+        const result = await pool.query(
+            "SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"
+        );
+        res.json({ entries: result.rows });
     } catch (error) {
         console.error("Could not save mobile catalogue:", error.message);
         jsonError(res, 500, "Could not save mobile catalogue.");
+    }
+});
+
+app.post("/api/catalogue", requireLogin, async (req, res) => {
+    const entry = req.body?.entry;
+    const validEntry = entry &&
+        typeof entry.brand === "string" &&
+        typeof entry.model === "string" &&
+        typeof entry.ram === "string" &&
+        typeof entry.rom === "string" &&
+        (entry.network === undefined || typeof entry.network === "string");
+    if (!validEntry) return jsonError(res, 400, "A valid mobile model is required.");
+
+    const normalizedEntry = {
+        brand: entry.brand.trim(),
+        model: entry.model.trim(),
+        ram: entry.ram.trim(),
+        rom: entry.rom.trim(),
+        network: String(entry.network || "").trim()
+    };
+    if (!normalizedEntry.brand || !normalizedEntry.model ||
+        !normalizedEntry.ram || !normalizedEntry.rom) {
+        return jsonError(res, 400, "Brand, model, RAM, and ROM are required.");
+    }
+
+    try {
+        await ensureStorage();
+        const inserted = await pool.query(
+            `INSERT INTO mobile_models (brand, model, ram, rom, network)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT DO NOTHING
+             RETURNING brand, model, ram, rom, network`,
+            [
+                normalizedEntry.brand,
+                normalizedEntry.model,
+                normalizedEntry.ram,
+                normalizedEntry.rom,
+                normalizedEntry.network
+            ]
+        );
+        if (!inserted.rowCount) {
+            return jsonError(res, 409, "This model configuration is already in the database catalogue.");
+        }
+        const catalogue = await pool.query(
+            "SELECT brand, model, ram, rom, network FROM mobile_models ORDER BY brand, model, ram, rom"
+        );
+        res.status(201).json({ entry: inserted.rows[0], entries: catalogue.rows });
+    } catch (error) {
+        console.error("Could not add mobile model:", error.message);
+        jsonError(res, 500, "Could not add mobile model.");
     }
 });
 
@@ -243,6 +440,10 @@ app.get("/api/health", async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Gouri Mobile Shopee API is running on port ${PORT}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Gouri Mobile Shopee API is running on port ${PORT}`);
+    });
+}
+
+module.exports = { app, ensureStorage };

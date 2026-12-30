@@ -31,7 +31,8 @@ const translations={
   'Track every phone by model and IMEI. Model choices are stored in the PostgreSQL catalogue.':'प्रत्येक मोबाईलचे मॉडेल आणि IMEI नुसार व्यवस्थापन करा. मॉडेल पर्याय PostgreSQL कॅटलॉगमध्ये जतन केले जातात.',
   '↻ Reload model list':'↻ मॉडेल यादी पुन्हा लोड करा',
   'This model will be added to the PostgreSQL mobile catalogue.':'हे मॉडेल PostgreSQL मोबाईल कॅटलॉगमध्ये जोडले जाईल.',
-  'Inventory folder not connected':'Inventory फोल्डर जोडलेला नाही','Connect Inventory folder':'Inventory फोल्डर जोडा','Change Inventory folder':'Inventory फोल्डर बदला','Inventory catalogue ready':'Inventory कॅटलॉग तयार आहे','Inventory folder permission required':'Inventory फोल्डरची परवानगी आवश्यक आहे','Connect the Inventory folder first.':'प्रथम Inventory फोल्डर जोडा.','Model list synced from Inventory/All_Mobile_List.xlsx.':'Inventory/All_Mobile_List.xlsx मधील मॉडेल यादी समक्रमित केली.','Could not read Inventory\\All_Mobile_List.xlsx:':'Inventory\\All_Mobile_List.xlsx वाचता आली नाही:','Could not sync model with Inventory\\All_Mobile_List.xlsx:':'Inventory\\All_Mobile_List.xlsx शी मॉडेल समक्रमित करता आले नाही:','Select the project Inventory folder.':'प्रोजेक्टचा Inventory फोल्डर निवडा.','Inventory\\All_Mobile_List.xlsx was not found.':'Inventory\\All_Mobile_List.xlsx सापडली नाही.','Connect the Inventory folder to load model choices.':'मॉडेल पर्याय लोड करण्यासाठी Inventory फोल्डर जोडा.','Model list loaded, but could not update the shop database.':'मॉडेल यादी लोड झाली, पण दुकानाचा डेटाबेस अद्ययावत करता आला नाही.',
+  'Mobile catalogue not loaded':'मोबाईल कॅटलॉग लोड केलेला नाही','Mobile catalogue ready':'मोबाईल कॅटलॉग तयार आहे',
+  'Model added to database catalogue.':'मॉडेल डेटाबेस कॅटलॉगमध्ये जोडले.',
   'Good day, Shop Admin 👋':'नमस्कार, Shop Admin 👋','Here’s what’s happening at your shop today.':'आज तुमच्या दुकानातील घडामोडी.',
   '＋ Create bill':'＋ बिल तयार करा','Today’s sales':'आजची विक्री','Phones in stock':'साठ्यातील मोबाईल','Cash in hand':'हातातील रोख',
   'Opening balance + today’s entries':'प्रारंभिक शिल्लक + आजच्या नोंदी','Stock value':'साठ्याचे मूल्य','At purchase cost':'खरेदी किमतीनुसार',
@@ -39,7 +40,7 @@ const translations={
   'Add phone':'मोबाईल जोडा','Update stock':'साठा अद्ययावत करा','Cash entry':'रोख नोंद','Record in/out':'जमा/खर्च नोंदवा','Stock report':'साठा अहवाल','View inventory':'साठा पहा',
   'Today’s cash summary':'आजचा रोख सारांश','Cashbook →':'रोख वही →','Opening balance':'प्रारंभिक शिल्लक','Cash received today':'आज प्राप्त रोख','Cash paid today':'आज दिलेला रोख',
   'Track every phone by model and IMEI. Fetch Oppo, Vivo, Infinix, Motorola, Nokia, Realme and Redmi choices from the mobile catalogue.':'प्रत्येक मोबाईलचे मॉडेल आणि IMEI नुसार व्यवस्थापन करा. Oppo, Vivo, Infinix, Motorola, Nokia, Realme आणि Redmi मॉडेलची माहिती कॅटलॉगमधून आणा.',
-  '＋ Add model':'＋ मॉडेल जोडा','↻ Reload model list from Excel':'↻ Excel मधील मॉडेल यादी पुन्हा लोड करा','＋ Add mobile':'＋ मोबाईल जोडा','Inventory':'साठा',
+  '＋ Add model':'＋ मॉडेल जोडा','＋ Add mobile':'＋ मोबाईल जोडा','Inventory':'साठा',
   'Search model, brand or IMEI…':'मॉडेल, ब्रँड किंवा IMEI शोधा…','⇧ Import CSV':'⇧ CSV आयात करा','⇩ Download Excel':'⇩ Excel डाउनलोड करा','Mobile':'मोबाईल','RAM / ROM':'RAM / ROM',
   'IMEI / Serial':'IMEI / अनुक्रमांक','Added':'जोडले','Cost':'खर्च','Selling price':'विक्री किंमत','Remove':'काढून टाका','No mobile stock found.':'साठ्यात मोबाईल आढळले नाहीत.',
   'Billing':'बिलिंग','Create customer bills and share a copy by WhatsApp, email or print.':'ग्राहकाचे बिल तयार करा आणि WhatsApp, ईमेल किंवा प्रिंटद्वारे प्रत पाठवा.',
@@ -66,9 +67,7 @@ const translations={
   'e.g. Samsung':'उदा. Samsung','e.g. Galaxy S24':'उदा. Galaxy S24','e.g. 8GB / 256GB · Black':'उदा. 8GB / 256GB · काळा',
   'Colour':'रंग','IMEI / serial number *':'IMEI / अनुक्रमांक *','Unique device identifier':'उपकरणाचा अद्वितीय क्रमांक',
   'Date added':'जोडल्याची तारीख','Purchase cost (₹) *':'खरेदी किंमत (₹) *','Selling price (₹) *':'विक्री किंमत (₹) *',
-  'Each phone is tracked by IMEI and removed after billing. Model and RAM/ROM choices are loaded from Inventory/All_Mobile_List.xlsx.':'प्रत्येक मोबाईलचा IMEI नुसार मागोवा घेतला जातो आणि बिल झाल्यावर तो साठ्यातून कमी होतो. मॉडेल व RAM/ROM पर्याय Inventory/All_Mobile_List.xlsx मधून येतात.',
-  'Connect the Inventory folder to load model choices.':'मॉडेल पर्याय लोड करण्यासाठी Inventory फोल्डर जोडा.',
-  'Model list synced from Inventory/All_Mobile_List.xlsx.':'Inventory/All_Mobile_List.xlsx मधील मॉडेल यादी समक्रमित केली.',
+  'Each phone is tracked by IMEI and removed after billing. Model and RAM/ROM choices are loaded from the database catalogue.':'प्रत्येक मोबाईलचा IMEI नुसार मागोवा घेतला जातो आणि बिल केल्यावर तो साठ्यातून कमी होतो. मॉडेल व RAM/ROM पर्याय डेटाबेस कॅटलॉगमधून येतात.',
   'Add to stock':'साठ्यात जोडा','Mobile added to stock.':'मोबाईल साठ्यात जोडला.','A phone with this IMEI is already in stock.':'या IMEI चा मोबाईल आधीच साठ्यात आहे.',
   'Remove':'काढून टाका','Phone removed from stock.':'मोबाईल साठ्यातून काढला.','Add a phone to stock before creating a bill.':'बिल तयार करण्यापूर्वी साठ्यात मोबाईल जोडा.',
   'Create customer bill':'ग्राहकाचे बिल तयार करा','Customer name *':'ग्राहकाचे नाव *','Customer full name':'ग्राहकाचे पूर्ण नाव',
@@ -104,12 +103,8 @@ const translations={
   'Could not save the selected CSV file.':'निवडलेली CSV फाइल जतन करता आली नाही.','CSV needs a header row and at least one phone.':'CSV मध्ये शीर्षक ओळ आणि किमान एक मोबाईल आवश्यक आहे.',
   'Could not read the selected CSV file.':'निवडलेली CSV फाइल वाचता आली नाही.','Could not import CSV.':'CSV आयात करता आली नाही.',
   'No configurations found for Oppo, Vivo, Infinix, Motorola, Nokia, Realme, Redmi.':'निवडलेल्या ब्रँडसाठी मॉडेलची माहिती सापडली नाही.',
-  'Open this app in Chrome or Edge to grant Excel file access.':'Excel फाइलचा प्रवेश देण्यासाठी हे अॅप Chrome किंवा Edge मध्ये उघडा.',
-  'Current Excel copy downloaded.':'सध्याची Excel प्रत डाउनलोड केली.',
   'CSV Import':'CSV आयात','Name':'नाव','Select brand':'ब्रँड निवडा',
   'No phone':'फोन नाही','Total paid':'एकूण भरले','View all →':'सर्व पहा →',
-  'Sync Excel data before making changes.':'बदल करण्यापूर्वी Excel डेटा समक्रमित करा.',
-  'The Excel database is not connected.':'Excel डेटाबेस जोडलेला नाही.',
   'CSV needs a header row and at least one phone.':'CSV मध्ये शीर्षक ओळ आणि किमान एक मोबाईल आवश्यक आहे.',
   'Invalid data on CSV row':'CSV ओळीत अवैध माहिती आहे.',
   'Duplicate IMEI in import':'आयात करताना डुप्लिकेट IMEI आढळला',
@@ -121,12 +116,9 @@ const translations={
   'Total discount cannot exceed the subtotal.':'एकूण सूट उपएकूण रकमेपेक्षा जास्त असू शकत नाही.',
   'Could not read the selected CSV file.':'निवडलेली CSV फाइल वाचता आली नाही.',
   'Bill copy':'बिलाची प्रत','Payment mode':'पेमेंट पद्धत','Print':'प्रिंट','Email':'ईमेल',
-  'Date:':'दिनांक:', 'Payment:':'पेमेंट:',  'Could not save this model to the Excel database.':'हे मॉडेल Excel डेटाबेसमध्ये जतन करता आले नाही.',
-  'Could not save to the Excel database.':'Excel डेटाबेसमध्ये जतन करता आले नाही.',
-  'Could not open the Excel database:':'Excel डेटाबेस उघडता आला नाही:',
+  'Date:':'दिनांक:', 'Payment:':'पेमेंट:',
   '⇧ Import legacy Excel backup':'⇧ जुना Excel बॅकअप आयात करा',
   'The PostgreSQL server runs on one shop PC. Other PCs on the same local network connect using the address shown by the server.':'PostgreSQL सर्व्हर दुकानाच्या एका PC वर चालतो. त्याच स्थानिक नेटवर्कवरील इतर PC सर्व्हरने दाखवलेल्या पत्त्यावरून जोडतात.',
-  'Open an app-generated database backup (.xlsx) as the shop database. Future changes will be saved to that workbook.':'अॅपमधून तयार केलेला डेटाबेस बॅकअप (.xlsx) दुकानाचा डेटाबेस म्हणून उघडा. पुढील बदल त्याच वर्कबुकमध्ये जतन होतील.',
   'Bill saved and stock updated.':'बिल जतन झाले आणि साठा अद्ययावत झाला.',
   'Import legacy Excel backup':'जुना Excel बॅकअप आयात करा',
   'No catalogue entries yet. Add mobile models using Add model.':'कॅटलॉगमध्ये नोंदी नाहीत. मॉडेल जोडा वापरून मॉडेल जोडा.',
@@ -145,12 +137,10 @@ function translateText(value) {
     if(match) translated=`आज ${match[1]} बिले तयार झाली`;
     else if((match=trimmed.match(/^Across ([0-9०-९,]+) models$/))) translated=`एकूण ${match[1]} मॉडेल`;
     else if((match=trimmed.match(/^Inventory · ([0-9०-९,]+) phones?$/))) translated=`साठा · ${match[1]} मोबाईल`;
-    else if((match=trimmed.match(/^Loaded ([0-9०-९,]+) selected-brand configurations? from Excel\.$/))) translated=`Excel मधून ${match[1]} निवडलेल्या ब्रँडची मॉडेल माहिती आणली.`;
     else if(/^No configurations found for /.test(trimmed)) translated='निवडलेल्या ब्रँडसाठी मॉडेलची माहिती सापडली नाही.';
     else if((match=trimmed.match(/^Could not load mobile catalogue: (.+)$/))) translated=`मोबाईल कॅटलॉग लोड करता आला नाही: ${match[1]}`;
     else if((match=trimmed.match(/^Could not save model to the PostgreSQL catalogue: (.+)$/))) translated=`PostgreSQL कॅटलॉगमध्ये मॉडेल जतन करता आले नाही: ${match[1]}`;
     else if((match=trimmed.match(/^The mobile catalogue rollback failed: (.+)$/))) translated=`मोबाईल कॅटलॉग रोलबॅक अयशस्वी: ${match[1]}`;
-    else if((match=trimmed.match(/^Could not save this model to Excel: (.+)$/))) translated=`हे मॉडेल Excel मध्ये जतन करता आले नाही: ${match[1]}`;
     else if((match=trimmed.match(/^Could not save the language preference: (.+)$/))) translated=`भाषेची पसंती जतन करता आली नाही: ${match[1]}`;
     else if((match=trimmed.match(/^Choose one of these catalogue brands: (.+)\.$/))) translated=`कॅटलॉगसाठी यापैकी एक ब्रँड निवडा: ${match[1]}.`;
     else if((match=trimmed.match(/^Bill copy · (.+)$/))) translated=`बिलाची प्रत · ${match[1]}`;
@@ -254,10 +244,6 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     const isSupportedCatalogueBrand = brand => catalogueBrandKeys.has(String(brand||'').trim().toLowerCase());
     let allMobileCatalogue = [];
     let mobileCatalogue = [];
-    let excelMobileCatalogue = [];
-    let inventoryDirectoryHandle = null;
-    let inventoryCatalogueFileHandle = null;
-    let inventoryCatalogueLoaded = false;
     let databaseReady = false;
     let databaseRevision = 0;
     let databaseWriteQueue = Promise.resolve();
@@ -267,7 +253,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     }
     function refreshMobileCatalogue(customEntries=data.catalogue) {
       const unique=new Map();
-      [...(inventoryCatalogueLoaded?excelMobileCatalogue:customEntries)].forEach(item=>{
+      [...customEntries].forEach(item=>{
         const key=catalogueKey(item);
         if(!unique.has(key)) unique.set(key,item);
       });
@@ -548,7 +534,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       if(!select) return '';
       const unique=[...new Set(values.filter(Boolean))];
       select.required=unique.length>0;
-      select.innerHTML=unique.length?unique.map(value=>`<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`).join(''):'<option value="">Not specified in Excel</option>';
+      select.innerHTML=unique.length?unique.map(value=>`<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`).join(''):'<option value="">Not specified in catalogue</option>';
       if(selected&&unique.includes(selected)) select.value=selected;
       return select.value;
     }
@@ -568,36 +554,22 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       const values=Object.fromEntries(new FormData(event.target).entries());
       const entry={brand:values.brand.trim(),model:values.model.trim(),ram:values.ram.trim(),rom:values.rom.trim()};
       if(!isSupportedCatalogueBrand(entry.brand)) { showToast(`Choose one of these catalogue brands: ${catalogueBrands.join(', ')}.`);return; }
-      let previousEntries=[];
-      let previousDataCatalogue=data.catalogue;
       try {
-        previousEntries=(await apiRequest('/api/catalogue')).entries;
-        if(previousEntries.some(item=>catalogueKey(item)===catalogueKey(entry))) {
-          showToast('This brand, model, RAM and ROM combination is already listed.');
-          return;
-        }
-        const {entries}=await apiRequest('/api/catalogue',{method:'PUT',body:JSON.stringify({entries:[...previousEntries,entry]})});
-        excelMobileCatalogue=entries;
-        inventoryCatalogueLoaded=true;
+        const {entries}=await apiRequest('/api/catalogue',{method:'POST',body:JSON.stringify({entry})});
+        if(!Array.isArray(entries)) throw new Error('The server returned an invalid mobile catalogue.');
         data.catalogue=[...entries];
         refreshMobileCatalogue();
-        if(!await save()) {
-          try {
-            await apiRequest('/api/catalogue',{method:'PUT',body:JSON.stringify({entries:previousEntries})});
-            excelMobileCatalogue=previousEntries;
-            data.catalogue=previousDataCatalogue;
-            refreshMobileCatalogue();
-          } catch(rollbackError) {
-            showToast(`The mobile catalogue rollback failed: ${rollbackError.message}`);
-          }
-          return;
-        }
       } catch(error) {
-        showToast(`Could not save model to the PostgreSQL catalogue: ${error.message}`);
+        if(error.status===409) {
+          showToast('This brand, model, RAM and ROM combination is already listed.');
+        } else {
+          showToast(`Could not save model to the PostgreSQL catalogue: ${error.message}`);
+        }
         return;
       }
       closeModal();
-      showToast('Model synced to Inventory\\All_Mobile_List.xlsx and the shop database.');
+      updateCatalogueStatus('Mobile catalogue ready');
+      showToast('Model added to database catalogue.');
     }
     function updateStockCatalogueOptions(sourceField='model') {
       const brand=document.getElementById('stockBrand')?.value||'';
@@ -634,7 +606,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         <div class="field"><label>Date added</label><input name="date" type="date" value="${todayISO()}" required></div>
         <div class="field"><label>Purchase cost (₹) *</label><input name="cost" type="number" min="0" step="0.01" required placeholder="0.00"></div>
         <div class="field"><label>Selling price (₹) *</label><input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></div>
-        <div class="field full"><div class="hint">Each phone is tracked by IMEI and removed after billing. ${mobileCatalogue.length?'Model and RAM/ROM choices are loaded from Inventory/All_Mobile_List.xlsx.':'The model list is loaded from Inventory/All_Mobile_List.xlsx on the server.'}</div></div>
+        <div class="field full"><div class="hint">Each phone is tracked by IMEI and removed after billing. Model and RAM/ROM choices are loaded from the database catalogue.</div></div>
       </form>`, '<button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="document.getElementById(\'stockForm\').requestSubmit()">Add to stock</button>');
       if(mobileCatalogue.length) updateStockCatalogueOptions();
     }
@@ -1048,7 +1020,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     }
     function combinedMobileCatalogue(customEntries) {
       const unique=new Map();
-      [...(inventoryCatalogueLoaded?excelMobileCatalogue:customEntries)].forEach(item=>{
+      [...customEntries].forEach(item=>{
         const key=catalogueKey(item);
         if(!unique.has(key)) unique.set(key,item);
       });
@@ -1239,24 +1211,21 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       for(let i=0;i<binary.length;i++) decoded[i]=binary.charCodeAt(i);
       return normalizeDatabaseState(JSON.parse(new TextDecoder().decode(decoded)));
     }
-    function updateInventoryStatus(message) {
+    function updateCatalogueStatus(message) {
       const status=document.getElementById('catalogueStatus');
       if(status) status.textContent=translateText(message);
     }
     async function loadMobileCatalogue(showResult=true) {
       try {
         const {entries}=await apiRequest('/api/catalogue');
-        inventoryCatalogueLoaded=true;
-        excelMobileCatalogue=Array.isArray(entries)?entries:[];
-        const catalogueChanged=JSON.stringify(data.catalogue)!==JSON.stringify(entries);
-        data.catalogue=[...excelMobileCatalogue];
+        if(!Array.isArray(entries)) throw new Error('The server returned an invalid mobile catalogue.');
+        data.catalogue=entries;
         refreshMobileCatalogue();
-        updateInventoryStatus('Inventory catalogue ready');
-        if(databaseReady&&catalogueChanged&&!await save()) return false;
+        updateCatalogueStatus('Mobile catalogue ready');
         if(showResult) showToast('Model list loaded from the database catalogue.');
         return true;
       } catch(error) {
-        updateInventoryStatus('Catalogue unavailable');
+        updateCatalogueStatus('Catalogue unavailable');
         if(showResult) showToast(`Could not load mobile catalogue: ${error.message}`);
         return false;
       }
@@ -1269,9 +1238,25 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         if(data.stock.length||data.accessories.length||data.bills.length||data.cash.length||data.openingBalance) throw new Error('Import is only available when the PostgreSQL database is empty.');
         const imported=await readDatabaseWorkbook(file);
         const previous=data;
+        const {entries:previousCatalogue}=await apiRequest('/api/catalogue');
+        const {entries:importedCatalogue}=await apiRequest('/api/catalogue',{
+          method:'PUT',
+          body:JSON.stringify({entries:imported.catalogue})
+        });
         data=imported;
+        data.catalogue=importedCatalogue;
         refreshMobileCatalogue();
-        if(!await save()) { data=previous;refreshMobileCatalogue();renderAll();return; }
+        if(!await save()) {
+          data=previous;
+          refreshMobileCatalogue();
+          try {
+            await apiRequest('/api/catalogue',{method:'PUT',body:JSON.stringify({entries:previousCatalogue})});
+          } catch(rollbackError) {
+            showToast(`Could not restore the previous mobile catalogue: ${rollbackError.message}`);
+          }
+          renderAll();
+          return;
+        }
         renderAll();
         showToast(`Imported ${data.stock.length} stock items and ${data.bills.length} bills to the PostgreSQL database.`);
       } catch(error) {

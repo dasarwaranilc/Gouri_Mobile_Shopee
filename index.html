@@ -3,10 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=App/index.html">
-  <title>Gouri Mobile Shopee</title>
+  <title>Gouri Mobile Shopee | Dashboard</title>
+  <link rel="stylesheet" href="/App/styles.css">
 </head>
-<body>
-  <p>Opening Gouri Mobile Shopee. <a href="App/index.html">Open the app</a>.</p>
+<body data-page="dashboard">
+  <section class="page active" id="page-dashboard">
+    <div class="page-heading">
+      <div>
+        <h1>Good day, Shop Admin 👋</h1>
+        <div class="subtitle">Here’s what’s happening at your shop today.</div>
+      </div>
+      <button class="btn primary" onclick="openBilling()">＋ Create bill</button>
+    </div>
+    <div class="stats">
+      <div class="stat-card"><div class="stat-top"><span>Today’s sales</span><span class="stat-icon">₹</span></div><div class="stat-value" id="statSales">₹0</div><div class="stat-note" id="statBills">0 bills created today</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Phones in stock</span><span class="stat-icon green">▦</span></div><div class="stat-value" id="statStock">0</div><div class="stat-note" id="statModels">Across 0 models</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Cash in hand</span><span class="stat-icon orange">₹</span></div><div class="stat-value" id="statCash">₹0</div><div class="stat-note">Opening balance + today’s entries</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Stock value</span><span class="stat-icon blue">◈</span></div><div class="stat-value" id="statValue">₹0</div><div class="stat-note">At purchase cost</div></div>
+    </div>
+    <div class="dashboard-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Recent bills</h2><button class="btn small" onclick="navigate('billing')">View all →</button></div>
+        <div id="recentBills" class="table-wrap"></div>
+      </div>
+      <div style="display:grid;gap:17px">
+        <div class="panel">
+          <div class="panel-head"><h2>Quick actions</h2></div>
+          <div class="panel-body">
+            <div class="quick-actions">
+              <button class="quick-action" onclick="openBilling()"><span class="qa-icon">＋</span><span><strong>New bill</strong><small>Bill a customer</small></span></button>
+              <button class="quick-action" onclick="openStockModal()"><span class="qa-icon">▦</span><span><strong>Add phone</strong><small>Update stock</small></span></button>
+              <button class="quick-action" onclick="navigate('cashbook')"><span class="qa-icon">₹</span><span><strong>Cash entry</strong><small>Record in/out</small></span></button>
+              <button class="quick-action" onclick="navigate('reports')"><span class="qa-icon">▥</span><span><strong>Stock report</strong><small>View inventory</small></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Today’s cash summary</h2><button class="btn small" onclick="navigate('cashbook')">Cashbook →</button></div>
+          <div class="panel-body" id="cashSummary"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
+    <div class="modal" id="modalBox">
+      <div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+      <div class="modal-content" id="modalContent"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/App/app.js"></script>
 </body>
 </html>

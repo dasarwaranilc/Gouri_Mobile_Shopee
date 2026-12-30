@@ -8,7 +8,7 @@
 </head>
 <body data-page="inventory">
 <section class="page active" id="page-inventory">
-          <div class="page-heading"><div><h1>Mobile stock</h1><div class="subtitle">Track every phone by model and IMEI. Model choices are stored in the PostgreSQL catalogue.</div></div><div class="toolbar"><span class="database-status" id="catalogueStatus">Inventory catalogue not loaded</span><button class="btn" onclick="openCatalogueModal()">＋ Add model</button><button class="btn subtle" onclick="loadMobileCatalogue()">↻ Reload model list</button><button class="btn primary" onclick="openStockModal()">＋ Add mobile</button></div></div>
+          <div class="page-heading"><div><h1>Mobile stock</h1><div class="subtitle">Track every phone by model and IMEI. Model choices are stored in the PostgreSQL catalogue.</div></div><div class="toolbar"><span class="database-status" id="catalogueStatus">Mobile catalogue not loaded</span><button class="btn" onclick="openCatalogueModal()">＋ Add model</button><button class="btn subtle" onclick="loadMobileCatalogue()">↻ Reload model list</button><button class="btn primary" onclick="openStockModal()">＋ Add mobile</button></div></div>
           <div class="panel">
             <div class="panel-head inventory-layout"><h2 id="stockCountTitle">Inventory</h2><div class="toolbar"><input class="search" id="stockSearch" placeholder="Search model, brand or IMEI…" oninput="renderInventory()"><button class="btn" onclick="document.getElementById('csvInput').click()">⇧ Import CSV</button><button class="btn" onclick="downloadExcel()">⇩ Download Excel</button><input id="csvInput" type="file" accept=".csv,text/csv" hidden onchange="importStock(event)"></div></div>
             <div id="inventoryTable" class="table-wrap"></div>
