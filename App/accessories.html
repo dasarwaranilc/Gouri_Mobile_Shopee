@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gouri Mobile Shopee | Accessories</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="accessories">
+  <section class="page active" id="page-accessories">
+    <div class="page-heading">
+      <div>
+        <h1>Accessories &amp; parts</h1>
+        <div class="subtitle">Manage accessory products, stock levels, compatible models and reorder alerts.</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" onclick="openAccessoryModal()">＋ Add product</button>
+      </div>
+    </div>
+    <div class="stats" id="accessoryStats"></div>
+    <div class="panel category-catalogue-panel">
+      <div class="panel-head"><h2>Product category catalogue</h2><span class="badge purple">9 categories · 75 product groups</span></div>
+      <div class="category-catalogue" id="accessoryCategoryList"></div>
+    </div>
+    <div class="panel accessory-stock-panel">
+      <div class="panel-head inventory-layout">
+        <h2 id="accessoryCountTitle">Accessory inventory</h2>
+        <div class="toolbar">
+          <input class="search" id="accessorySearch" placeholder="Search product, SKU or barcode…" oninput="renderAccessoryInventory()">
+          <select class="search" id="accessoryCategoryFilter" aria-label="Filter by category" onchange="renderAccessoryInventory()">
+            <option value="">All categories</option>
+          </select>
+          <button class="btn" onclick="setAccessoryLowStockFilter()">Low stock</button>
+          <button class="btn subtle" onclick="clearAccessoryFilters()">Clear filters</button>
+        </div>
+      </div>
+      <div id="accessoryTable" class="table-wrap"></div>
+    </div>
+  </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
+    <div class="modal" id="modalBox">
+      <div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+      <div class="modal-content" id="modalContent"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="accessory-categories.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

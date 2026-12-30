@@ -1,0 +1,13 @@
+
+{
+  "name": "gouri-mobile-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LAN-hosted mobile shop inventory and billing app with SQLite storage",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

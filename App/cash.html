@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gouri Mobile Shopee | Cash</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="cashbook">
+<section class="page active" id="page-cashbook">
+          <div class="page-heading"><div><h1>Daily cash</h1><div class="subtitle">Record cash received and paid out to keep your daily balance up to date.</div></div><button class="btn primary" onclick="openCashModal()">＋ Add cash entry</button></div>
+          <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <div class="stat-card"><div class="stat-top"><span>Opening balance</span><span class="stat-icon blue">₹</span></div><div class="stat-value" id="cashOpening">₹0</div><div class="stat-note">Starting cash for today</div></div>
+            <div class="stat-card"><div class="stat-top"><span>Cash received today</span><span class="stat-icon green">↗</span></div><div class="stat-value" id="cashIn">₹0</div><div class="stat-note">Cash entries + cash bills</div></div>
+            <div class="stat-card"><div class="stat-top"><span>Cash paid today</span><span class="stat-icon orange">↙</span></div><div class="stat-value" id="cashOut">₹0</div><div class="stat-note">Expenses and supplier payments</div></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h2>Cash entries</h2><button class="btn small" onclick="editOpening()">Set opening balance</button></div><div id="cashTable" class="table-wrap"></div></div>
+        </section>
+  <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modalBox"><div class="modal-head"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()" aria-label="Close">×</button></div><div class="modal-content" id="modalContent"></div><div class="modal-foot" id="modalFoot"></div></div></div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
