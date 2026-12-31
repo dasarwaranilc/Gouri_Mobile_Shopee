@@ -71,7 +71,7 @@ const translations={
   'Each phone is tracked by IMEI and removed after billing. Model and RAM/ROM choices are loaded from the database catalogue.':'प्रत्येक मोबाईलचा IMEI नुसार मागोवा घेतला जातो आणि बिल केल्यावर तो साठ्यातून कमी होतो. मॉडेल व RAM/ROM पर्याय डेटाबेस कॅटलॉगमधून येतात.',
   'Add to stock':'साठ्यात जोडा','Mobile added to stock.':'मोबाईल साठ्यात जोडला.','A phone with this IMEI is already in stock.':'या IMEI चा मोबाईल आधीच साठ्यात आहे.',
   'Remove':'काढून टाका','Phone removed from stock.':'मोबाईल साठ्यातून काढला.','Add a phone to stock before creating a bill.':'बिल तयार करण्यापूर्वी साठ्यात मोबाईल जोडा.',
-  'Create customer bill':'ग्राहकाचे बिल तयार करा','Customer name *':'ग्राहकाचे नाव *','Customer full name':'ग्राहकाचे पूर्ण नाव',
+  'Create customer bill':'ग्राहकाचे बिल तयार करा','Customer name *':'ग्राहकाचे नाव *','Customer full name':'ग्राहकाचे पूर्ण नाव','Bill date *':'बिलाची तारीख *',
   'Customer village *':'ग्राहकाचे गाव *','Village name':'गावाचे नाव','Download All Reports (Excel)':'सर्व अहवाल Excel मध्ये डाउनलोड करा','Reports Excel file downloaded.':'अहवाल Excel फाइल डाउनलोड केली.',
   'Customer address':'ग्राहकाचा पत्ता','Street, area, city, PIN code':'रस्ता, परिसर, शहर, पिन कोड',
   'Phone / WhatsApp number':'फोन / WhatsApp क्रमांक','Email address':'ईमेल पत्ता','customer@example.com':'customer@example.com','Payment method':'पेमेंट पद्धत',
@@ -237,6 +237,17 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     data.bills = Array.isArray(data.bills) ? data.bills : [];
     data.cash = Array.isArray(data.cash) ? data.cash : [];
     data.openingBalance = Number(data.openingBalance) || 0;
+    function nextBillNumber(date) {
+      const dateParts=String(date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if(!dateParts) throw new Error('Could not generate a bill number for this date.');
+      const prefix=`${dateParts[1].slice(-2)}${dateParts[2]}`;
+      const sequence=data.bills.reduce((highest,bill)=>{
+        const match=String(bill.id||'').match(/^(\d{4})-(\d{3})$/);
+        return match&&match[1]===prefix?Math.max(highest,Number(match[2])):highest;
+      },0);
+      if(sequence>=999) throw new Error(`Bill number limit reached for ${prefix}.`);
+      return `${prefix}-${String(sequence+1).padStart(3,'0')}`;
+    }
     const catalogueBrands = ['Oppo','Vivo','Infinix','Motorola','Nokia','Realme','Redmi'];
     const catalogueRamOptions = ['2GB','4GB','6GB','8GB','16GB','32GB'];
     const catalogueRomOptions = ['64GB','128GB','256GB','512GB'];
@@ -641,6 +652,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         <div class="form-grid">
           <div class="field"><label>Customer name *</label><input name="name" required maxlength="100" autocomplete="name" placeholder="Customer full name"></div>
           <div class="field"><label>Customer village *</label><input name="village" required maxlength="100" placeholder="Village name"></div>
+          <div class="field"><label>Bill date *</label><input name="billDate" type="date" value="${todayISO()}" required></div>
           <div class="field full"><label>Customer address</label><textarea name="address" maxlength="300" autocomplete="street-address" placeholder="Street, area, city, PIN code"></textarea></div>
           <div class="field"><label>Phone / WhatsApp number</label><input name="phone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel" placeholder="e.g. 919876543210"></div>
           <div class="field"><label>Email address</label><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="customer@example.com"></div>
@@ -744,6 +756,12 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       const form=event.target, formData=Object.fromEntries(new FormData(form).entries());
       const customerError=validateBillingCustomer(formData.name,formData.phone,formData.village);
       if(customerError) { showToast(customerError);return; }
+      const billDate=String(formData.billDate||'');
+      const parsedBillDate=new Date(`${billDate}T00:00:00Z`);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(billDate)||Number.isNaN(parsedBillDate.getTime())||parsedBillDate.toISOString().slice(0,10)!==billDate) {
+        showToast('Choose a valid bill date.');
+        return;
+      }
       const phoneRows=[...document.querySelectorAll('#billItemRows tr')],accessoryRows=[...document.querySelectorAll('#accessoryBillItemRows tr')];
       const selectedPhones=phoneRows.map(row=>({id:row.querySelector('.bill-phone').value,price:Number(row.querySelector('.bill-price').value),discount:Number(row.querySelector('.bill-item-discount').value)})).filter(item=>item.id);
       const selectedAccessories=accessoryRows.map(row=>({id:row.querySelector('.bill-accessory').value,quantity:Number(row.querySelector('.bill-accessory-qty').value),price:Number(row.querySelector('.bill-accessory-price').value),discount:Number(row.querySelector('.bill-accessory-discount').value)})).filter(item=>item.id);
@@ -784,7 +802,10 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         item.gstAmount=rate?roundMoney(item.netAmount-item.taxableAmount):0;
       });
       const total=roundMoney(subtotal-discount),gstTotal=roundMoney(items.reduce((sum,item)=>sum+item.gstAmount,0)),taxableAmount=roundMoney(items.reduce((sum,item)=>sum+item.taxableAmount,0));
-      const bill={id:'GMS-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(Date.now()).slice(-5),date:todayISO(),createdAt:new Date().toISOString(),customer:{name:formData.name.trim(),village:formData.village.trim(),address:formData.address.trim(),phone:formData.phone.trim(),email:formData.email.trim()},paymentMode:formData.paymentMode,notes:formData.notes.trim(),items,subtotal,discount,total,gstTotal,taxableAmount};
+      let billId;
+      try { billId=nextBillNumber(billDate); }
+      catch(error) { showToast(error.message); return; }
+      const bill={id:billId,date:billDate,createdAt:new Date().toISOString(),customer:{name:formData.name.trim(),village:formData.village.trim(),address:formData.address.trim(),phone:formData.phone.trim(),email:formData.email.trim()},paymentMode:formData.paymentMode,notes:formData.notes.trim(),items,subtotal,discount,total,gstTotal,taxableAmount};
       const previous=JSON.parse(JSON.stringify(data));
       const phoneIds=new Set(selectedPhones.map(item=>item.id)),accessoryQuantities=new Map(selectedAccessories.map(item=>[item.id,item.quantity]));
       data.stock=data.stock.filter(phone=>!phoneIds.has(phone.id));
@@ -808,7 +829,7 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
     }
     function viewBill(id) {
       const b=data.bills.find(x=>x.id===id); if(!b) return;
-      const actions=`<button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="printBill()">⎙ Print</button><button class="btn" onclick="downloadBillPdf('${b.id}')">⇩ Download PDF</button><button class="btn primary" onclick="shareBillPdf('${b.id}')">📄 Share PDF</button>`;
+      const actions=`<button class="btn" onclick="closeModal()">Close</button><button class="btn" onclick="printBill('${b.id}')">⎙ Print</button><button class="btn" onclick="downloadBillPdf('${b.id}')">⇩ Download PDF</button><button class="btn primary" onclick="shareBillPdf('${b.id}')">📄 Share PDF</button>`;
       openModal('Bill copy · '+b.id,invoiceHTML(b),actions,true);
     }
     function billShareText(b) {
@@ -820,18 +841,72 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
       const customerVillage=b.customer.village?`\n${labels.customerVillage} ${b.customer.village}`:'';
       return `${shop.name}\n${shop.addressLabel} ${shop.address}\n${shop.proprietorLabel} ${shop.proprietor}\n${shop.phoneLabel} ${SHOP_PHONE}\n\n${labels.date} ${dateLabel(b.date)}\n${labels.customer} ${b.customer.name}${customerVillage}${customerAddress}\n${b.items.map(item=>`${item.brand} ${item.productName||item.model}${Number(item.quantity)>1?` × ${item.quantity}`:''}${item.imei?` (IMEI ${item.imei})`:item.sku?` (SKU ${item.sku})`:''} — ${money(item.netAmount??(item.price-item.discount))}`).join('\n')}\n${labels.total} ${money(b.total)}\n${labels.payment} ${translateText(b.paymentMode)}\n${labels.thanks}`;
     }
-    async function getBillPdf(bill) {
-      return createBillPdf(bill,localizedShopIdentity(),currentLanguage);
+    function billTemplateData(bill) {
+      return {
+        customerName:bill.customer.name,
+        address:[bill.customer.village,bill.customer.address].filter(Boolean).join(', '),
+        mobile:bill.customer.phone,
+        billNo:bill.id,
+        date:bill.date,
+        items:bill.items.map(item=>({
+          model:item.itemType==='accessory'
+            ? [item.brand,item.productName||item.model,item.variant].filter(Boolean).join(' ')
+            : [item.brand,item.model,item.ram,item.rom,item.color].filter(Boolean).join(' '),
+          imei:item.imei||'',
+          qty:item.quantity||1,
+          amount:money(item.netAmount??(Number(item.price)-Number(item.discount)))
+        })),
+        total:money(bill.total)
+      };
     }
-    function downloadBillPdf(id) {
+    async function renderBillTemplate(bill) {
+      const frame=document.createElement('iframe');
+      frame.title='Bill PDF renderer';
+      frame.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:1200px;border:0';
+      const loaded=new Promise((resolve,reject)=>{
+        frame.addEventListener('load',resolve,{once:true});
+        frame.addEventListener('error',()=>reject(new Error('Could not load the bill template.')),{once:true});
+      });
+      frame.src='/bill_template.html';
+      document.body.appendChild(frame);
+      try {
+        await loaded;
+        const templateWindow=frame.contentWindow;
+        if(!templateWindow||typeof templateWindow.setBillData!=='function'||typeof templateWindow.renderBillCanvas!=='function') {
+          throw new Error('The bill template is missing its rendering functions.');
+        }
+        templateWindow.setBillData(billTemplateData(bill));
+        if(templateWindow.document.fonts) await templateWindow.document.fonts.ready;
+        const images=Array.from(templateWindow.document.images);
+        await Promise.all(images.map(image=>{
+          if(image.complete) return image.naturalWidth?Promise.resolve():Promise.reject(new Error('Could not load the bill image.'));
+          return new Promise((resolve,reject)=>{
+            image.addEventListener('load',resolve,{once:true});
+            image.addEventListener('error',()=>reject(new Error('Could not load the bill image.')),{once:true});
+          });
+        }));
+        await new Promise(resolve=>templateWindow.requestAnimationFrame(()=>templateWindow.requestAnimationFrame(resolve)));
+        return await templateWindow.renderBillCanvas();
+      } finally {
+        frame.remove();
+      }
+    }
+    async function getBillPdf(bill) {
+      const canvas=await renderBillTemplate(bill);
+      return window.createBillPdfFromCanvas(canvas);
+    }
+    async function downloadBillPdf(id) {
       const bill=data.bills.find(item=>item.id===id);
       if(!bill) return;
-      getBillPdf(bill).then(blob=>{
+      try {
+        const blob=await getBillPdf(bill);
         const url=URL.createObjectURL(blob),link=document.createElement('a');
         link.href=url;link.download=`${bill.id}.pdf`;link.click();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
         showToast('Bill PDF downloaded.');
-      }).catch(error=>showToast(`Could not create or share bill PDF: ${error.message}`));
+      } catch(error) {
+        showToast(`Could not create or share bill PDF: ${error.message}`);
+      }
     }
     async function shareBillPdf(id) {
       const bill=data.bills.find(item=>item.id===id);
@@ -855,9 +930,24 @@ appLayout.querySelector('#languageToggle').addEventListener('change',event=>{
         if(error.name!=='AbortError') showToast(`Could not create or share bill PDF: ${error.message}`);
       }
     }
-    function printBill() {
-      const box=document.getElementById('modalBox'); box.classList.add('printing');
-      window.print(); setTimeout(()=>box.classList.remove('printing'),500);
+    function printBill(id) {
+      const bill=data.bills.find(item=>item.id===id);
+      if(!bill) return;
+      const printWindow=window.open('/bill_template.html','_blank');
+      if(!printWindow) { showToast('Allow pop-ups to print the bill.');return; }
+      printWindow.addEventListener('load',async()=>{
+        try {
+          if(typeof printWindow.setBillData!=='function') throw new Error('The bill template could not be initialized.');
+          printWindow.setBillData(billTemplateData(bill));
+          if(printWindow.document.fonts) await printWindow.document.fonts.ready;
+          printWindow.addEventListener('afterprint',()=>printWindow.close(),{once:true});
+          printWindow.focus();
+          printWindow.print();
+        } catch(error) {
+          printWindow.close();
+          showToast(`Could not print the bill: ${error.message}`);
+        }
+      },{once:true});
     }
     function openCashModal() {
       if(!requireDatabase()) return;

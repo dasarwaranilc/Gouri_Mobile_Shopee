@@ -18,6 +18,57 @@
     return result;
   }
 
+  function createBillPdfFromCanvas(canvas) {
+    if (!canvas || typeof canvas.toBlob !== 'function') {
+      return Promise.reject(new Error('Could not render the bill template.'));
+    }
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          reject(new Error('Could not render the bill PDF.'));
+          return;
+        }
+        blob.arrayBuffer().then(buffer => {
+          const jpeg = new Uint8Array(buffer);
+          const pageWidth = (148 * 72 / 25.4).toFixed(3);
+          const pageHeight = (202 * 72 / 25.4).toFixed(3);
+          const objects = [];
+          objects[1] = textBytes('<< /Type /Catalog /Pages 2 0 R >>');
+          objects[2] = textBytes('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+          objects[3] = textBytes(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+          const drawing = textBytes(`q\n${pageWidth} 0 0 ${pageHeight} 0 0 cm\n/Im0 Do\nQ\n`);
+          objects[4] = joinBytes([
+            textBytes(`<< /Length ${drawing.length} >>\nstream\n`),
+            drawing,
+            textBytes('endstream')
+          ]);
+          objects[5] = joinBytes([
+            textBytes(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
+            jpeg,
+            textBytes('\nendstream')
+          ]);
+          const pdfParts = [textBytes('%PDF-1.4\n')];
+          const offsets = [0];
+          let offset = pdfParts[0].length;
+          objects.slice(1).forEach((body, index) => {
+            const object = joinBytes([textBytes(`${index + 1} 0 obj\n`), body, textBytes('\nendobj\n')]);
+            offsets.push(offset);
+            pdfParts.push(object);
+            offset += object.length;
+          });
+          const xrefOffset = offset;
+          let xref = `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+          offsets.slice(1).forEach(objectOffset => {
+            xref += `${String(objectOffset).padStart(10, '0')} 00000 n \n`;
+          });
+          xref += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+          pdfParts.push(textBytes(xref));
+          resolve(new Blob(pdfParts, { type: 'application/pdf' }));
+        }).catch(reject);
+      }, 'image/jpeg', 0.95);
+    });
+  }
+
   function wrapText(context, value, maxWidth) {
     const words = String(value || '').split(/\s+/).filter(Boolean);
     const lines = [];
@@ -283,4 +334,5 @@
   }
 
   window.createBillPdf = createBillPdf;
+  window.createBillPdfFromCanvas = createBillPdfFromCanvas;
 })();
